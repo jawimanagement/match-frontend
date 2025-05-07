@@ -2,7 +2,8 @@ import { useApp } from "@/hooks/appStore";
 import React, { useEffect, useState } from "react";
 import ModalVerificaton from "../ui/ModalVerification";
 import { findMostDominatedValue, numberToRoman } from "@/utils/globals";
-import { Tag, Typography } from "antd";
+import { Table, Tag, Typography } from "antd";
+import { CheckCircleOutlined, CloseCircleOutlined } from "@ant-design/icons";
 
 export default function DewanTanding() {
     document.title = "Dewan Tanding"
