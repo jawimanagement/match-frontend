@@ -1,0 +1,18 @@
+{
+    "compilerOptions": {
+      "jsx": "react",
+      "baseUrl": "./",
+      // "module": "ES2022",
+      "paths": {
+        "@/routes/*" : ["./src/routes/*"],
+        "@/pages/*" : ["./src/pages/*"],
+        "@/context/*" : ["./src/context/*"],
+        "@/api/*" : ["./src/api/*"],
+        "@/utils/*" : ["./src/utils/*"],
+        "@/component/*" : ["./src/component/*"],
+        "@/hooks/*" : ["./src/hooks/*"],
+      }
+    },
+    "include": ["src"],
+  }
+  

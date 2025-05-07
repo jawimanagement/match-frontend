@@ -1,35 +1,31 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
-import { Button } from 'antd'
+import { Navigate, Route, BrowserRouter as Router, Routes } from "react-router-dom"
+import { authRoutes, noAuthRoutes } from "./routes/allRoutes";
+import { AuthMiddleware } from "./routes/middleware";
+import NotFound from "./pages/not-found";
+import { useAuth } from "./hooks/authStore";
+import { useApp } from "./hooks/appStore";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const user = useAuth((state) => state.user);
+  const apiURL = useApp((state) => state.apiURL);
 
   return (
-    <>
-      <div className='flex justify-center items-center'>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1 className='font-bold'>Vite + React</h1>
-      <div className="card">
-        <Button type='primary' onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </Button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
+    <Router>
+      <Routes>
+        <Route path="/" element={<Navigate to={apiURL ? (user ? '/home' : '/login') : '/init-app'} replace />} />
+
+        {noAuthRoutes.map((route) => (
+          <Route key={route.path} path={route.path} element={<AuthMiddleware path={route.path} component={route.component} isAuthProtected={route.isAuthProtected ?? false} title={route.title} isGlobal={route.isGlobal} useHeader={route.useHeader} />} />
+        ))}
+
+        {authRoutes.map((route) => (
+          <Route key={route.path} path={route.path} element={<AuthMiddleware path={route.path} component={route.component} isAuthProtected={route.isAuthProtected ?? true} title={route.title} isGlobal={route.isGlobal} useHeader={route.useHeader} />} />
+        ))}
+
+        <Route path="*" element={<NotFound />} />
+
+      </Routes>
+    </Router>
   )
 }
 

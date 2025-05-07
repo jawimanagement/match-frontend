@@ -5,9 +5,9 @@
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light dark;
+  /* color-scheme: light dark; */
   color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  /* background-color: #242424; */
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -30,8 +30,9 @@ body {
   place-items: center;
   min-width: 320px;
   min-height: 100vh;
+  /* background-color: color-mix(in oklab, var(--color-gray-200) 90%, transparent) !important; */
 }
-
+/* 
 h1 {
   font-size: 3.2em;
   line-height: 1.1;
@@ -54,12 +55,12 @@ button:hover {
 button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
-}
+} */
 
 @media (prefers-color-scheme: light) {
   :root {
     color: #213547;
-    background-color: #ffffff;
+    /* background-color: #ffffff; */
   }
   a:hover {
     color: #747bff;
@@ -68,3 +69,90 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
+
+.ant-card {
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1) !important;
+}
+
+.ant-form-item-explain-error {
+  font-size:x-small;
+}
+
+.bg-redCorner {
+  background-color: #770606 !important;
+}
+
+.text-redCorner {
+  color:  #770606 !important;
+}
+
+.bg-blueCorner {
+  background-color: #060c77 !important;
+}
+
+.text-blueCorner {
+  color: #060c77 !important;
+}
+
+
+@keyframes fly {
+  0% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes blink {
+  0% {
+    background-color: yellow;
+  }
+  50% {
+    background-color: unset;
+  }
+}
+
+.ant-table-thead > tr > th.dewanBlueHeader, .bg-dewanBlueHeader {
+  background-color: #141b9f; /* Ant Design blue */
+  color: white;
+}
+
+/* Red column header */
+.ant-table-thead > tr > th.dewanRedHeader, .bg-dewanRedHeader {
+  background-color: #b70a0a; /* Ant Design red */
+  color: white;
+}
+
+.ant-table-tbody .ant-table-cell.dewanBlueHeader, .ant-table-tbody .ant-table-cell.dewanRedHeader {
+  padding: 0.5% !important;
+}
+
+td[colspan="14"].active, td[colspan="14"].active:hover {
+  background-color: #e2e50f !important; /* light blue background */
+  font-weight: bold;
+  text-align: center;
+}
+/* 
+.ant-table td,
+.ant-table th {
+  border: 1px solid #575c61; 
+  border-inline-end: 1px solid rgb(117, 114, 114);
+  border-inline-start: 1px solid rgb(124, 122, 122);
+}
+
+.ant-table-bordered .ant-table-container {
+  border: 1px solid #52575c;
+  border-inline-start: 1px solid black;
+  border-inline-end: 1px solid rgb(107, 105, 105);
+  border-inline-start: 1px solid black;
+}
+
+.ant-table-wrapper .ant-table-tbody >tr >th {
+  border-bottom: 1px solid black !important;
+} */

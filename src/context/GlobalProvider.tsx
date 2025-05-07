@@ -1,0 +1,25 @@
+import React from "react";
+import { ConfigProvider } from "antd";
+import { Notification } from "@/component/ui/Notification";
+
+export default function GlobalProvider({ children }: { children: React.ReactNode }) {
+    return (
+        <ConfigProvider
+            form={{
+                requiredMark: (labelNode, { required }) =>
+                    required ? (
+                        <>
+                            {labelNode}
+                            <span style={{ color: "red" }}>*</span>
+                        </>
+                    ) : (
+                        labelNode
+                    ),
+                colon: false,
+            }}
+        >
+            <Notification />
+            {children}
+        </ConfigProvider>
+    )
+}
