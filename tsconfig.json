@@ -1,29 +1,47 @@
 {
-    "compilerOptions": {
+  "compilerOptions": {
     "module": "ESNext",
-      "jsx": "react-jsx",
-      "strict": true,
-      "skipLibCheck": true,
-      "forceConsistentCasingInFileNames": true,
-      "resolveJsonModule": true,
-      "esModuleInterop": true,
-      "moduleResolution": "node",
-      "isolatedModules": true,
-      "noEmit": true,
-      "allowJs": true,
-      "checkJs": false,
+    "jsx": "react-jsx",
+    "strict": false,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "moduleResolution": "node",
+    "isolatedModules": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": true,
     "target": "ESNext",
-      "baseUrl": "./",
-      "paths": {
-        "@/api/*": ["./src/api/*"],
-        "@/routes/*" : ["./src/routes/*"],
-        "@/pages/*": ["./src/pages/*"],
-        "@/context/*" : ["./src/context/*"],
-        "@/utils/*" : ["./src/utils/*"],
-        "@/component/*" : ["./src/component/*"],
-        "@/hooks/*" : ["./src/hooks/*"],
-      }
-    },
-    "include": ["src"],
-    "exclude": ["node_modules"],
-  }
+    "baseUrl": "./",
+    "paths": {
+      "@/api/*": [
+        "./src/api/*"
+      ],
+      "@/routes/*": [
+        "./src/routes/*"
+      ],
+      "@/pages/*": [
+        "./src/pages/*"
+      ],
+      "@/context/*": [
+        "./src/context/*"
+      ],
+      "@/utils/*": [
+        "./src/utils/*"
+      ],
+      "@/component/*": [
+        "./src/component/*"
+      ],
+      "@/hooks/*": [
+        "./src/hooks/*"
+      ],
+    }
+  },
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "node_modules"
+  ],
+}

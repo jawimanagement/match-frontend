@@ -71,8 +71,8 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                         }
                     };
 
-                    socket.onerror = (error) => setNotifier({ type: "error", description: error.message });
-                    socket.onclose = () => setNotifier({ type: "warning", description: `Connection closed for ${host}, try to reconnecting..` });
+                    socket.onerror = (error) => setNotifier({ type: "error", description: error.message, duration: 1000 });
+                    socket.onclose = () => setNotifier({ type: "warning", description: `Connection closed for ${host}, try to reconnecting..`, duration: 1000 });
 
                     // Store WebSocket instance
                     socketsRef.current[host] = socket;

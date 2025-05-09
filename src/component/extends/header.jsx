@@ -1,3 +1,4 @@
+import { logoutAction } from "@/api/action/auth";
 import { useFullscreen } from "@/context/FullScreenContext";
 import { useApp } from "@/hooks/appStore";
 import { useAuth } from "@/hooks/authStore";
@@ -9,28 +10,25 @@ import { useNavigate } from "react-router-dom";
 const { confirm } = Modal;
 
 export default function Headers() {
-    const kategori = useMatch((state) => state.kategori);
-    const partai = useMatch((state) => state.partai);
-    const golongan = useMatch((state) => state.golongan);
-    const user = useAuth((state) => state.user);
-    const deleteUser = useAuth((state) => state.deleteUser);
+    const { kategori, partai, golongan } = useMatch();
+    const { user, deleteUser } = useAuth();
     const { requestFullscreen, isFullScreen, exitFullscreen } = useFullscreen();
     const [height, setHeight] = useState(window.innerHeight);
     const navigate = useNavigate();
     const [modalOpen, setModalOpen] = useState(false);
-    const apiURL = useApp((state) => state.apiURL);
-    const setApiURL = useApp((state) => state.setApiURL);
-    const isLoading = useApp((state) => state.isLoading);
-    const setIsLoading = useApp((state) => state.setIsLoading);
+    const { apiURL, setApiURL, isLoading, setIsLoading, setNotifier } = useApp();
 
     const [form] = Form.useForm();
 
     const triggerLogout = async () => {
-        return new Promise((resolve) => {
-            localStorage.removeItem('userData');
-            deleteUser();
-            resolve(true);
-        });
+        setIsLoading(true);
+        await logoutAction({ userLoginID: user?.user_login_id, id: user?.id })
+            .then((response) => {
+                setNotifier({ type: "success", description: response.message });
+                deleteUser();
+            })
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+            .finally(() => setIsLoading(false));
     }
 
     const showPropsConfirm = () => {
@@ -43,7 +41,7 @@ export default function Headers() {
             cancelText: 'No',
             onOk: async () => {
                 await triggerLogout()
-                    .then(() => navigate('/'));
+                    .then(() => navigate('/login'));
             },
             onCancel() { },
             centered: true,
@@ -71,7 +69,7 @@ export default function Headers() {
             setApiURL(apiURL);
         }
         // Handle form submission
-        setLoading(true);
+        setIsLoading(true);
         await setURL()
             .then(() => setModalOpen(false));
     }
@@ -129,7 +127,7 @@ export default function Headers() {
                 ) : (
                     <Typography.Text className="!ml-2 !text-6xl !font-bold mt-2 !col-span-3">A{user?.arena} - {partai ?? 0}</Typography.Text>
                 )}
-                <div className="col-span-2 !h-[42px] shadow-md !rounded-t-none !min-w-[300px] !bg-purple-400 !rounded-b-[60px] !px-10 !py-0 !flex !items-start !justify-center !mx-auto">
+                <div className="col-span-2 !h-[42px] shadow-md !rounded-t-none !bg-purple-400 !rounded-b-[60px] !px-10 !py-0 !flex !items-start !justify-center !w-max">
                     <span className="font-bold text-md uppercase text-white !inline-block !align-top !leading-10 !text-center">{user?.eventName ?? "Pencak Silat"}</span>
                 </div>
                 <div className="!flex !flex-col !space-y-0 !mr-2 mt-2 col-span-3">

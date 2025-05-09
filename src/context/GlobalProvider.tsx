@@ -17,6 +17,9 @@ export default function GlobalProvider({ children }: { children: React.ReactNode
                     ),
                 colon: false,
             }}
+            modal={{
+                style: { zIndex: 999999999999999 },
+            }}
         >
             <Notification />
             {children}

@@ -1,9 +1,43 @@
+import { getActiveSchedule } from "@/api/action/global";
 import CardHeader from "@/component/ui/cardHeader";
+import { useApp } from "@/hooks/appStore";
+import { useAuth } from "@/hooks/authStore";
+import { useMatch } from "@/hooks/matchStore";
 import { Button, Card, Spin } from "antd";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 export default function Home() {
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const { setNotifier } = useApp();
+    const { setKategori, setPartai, setGolongan, setKategoriID } = useMatch(); //
+
+    const getLatestSchedule = async () => {
+        await getActiveSchedule({ eventID: user?.event_id, arena: user?.arena })
+            .then((response) => {
+                if (response.data !== null) {
+                    setKategori(response.data.kategori);
+                    setGolongan(response.data.golongan);
+                    setPartai(response.data.partai);
+                    setKategoriID(response.data.kategori_id);
+
+                    const role = parseInt(user?.role_id);
+                    let path = "dewan";
+                    if (role === 5) {
+                        path = "nilai";
+                    }
+
+                    navigate(`/${path}/${response.data.kategori_id}/${response.data.id}`);
+                }
+            })
+            .catch((error) => setNotifier({ type: "error", description: error?.message }));
+    }
+
+    useEffect(() => {
+        getLatestSchedule();
+    }, []); //
+
     return (
         <div className="p-4 flex justify-center">
             <Card className="w-full !max-w-lg">

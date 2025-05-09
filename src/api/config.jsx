@@ -3,9 +3,10 @@ import { useAuth } from "@/hooks/authStore";
 import axios from "axios";
 
 export const axiosInit = async () => {
-    const { host } = useApp((state) => state.apiURL);
+    const { apiURL } = useApp.getState();
+    // const { authToken } = useAuth.getState();
     const init = axios.create({
-        baseURL: `http://${host}/api/`,
+        baseURL: `http://${apiURL}/api/`,
         validateStatus: (status) => {
             return status >= 200 && status < 500;
         },
@@ -13,10 +14,9 @@ export const axiosInit = async () => {
 
     init.interceptors.request.use(
         async (config) => {
-            const { authToken } = useAuth.getState();
-            if (authToken) {
-                config.headers['Authorization'] = `Bearer ${authToken}`;
-            }
+            // if (authToken) {
+            //     // config.headers['X-Authorization'] = `Bearer ${authToken}`;
+            // }
 
             return config;
         },

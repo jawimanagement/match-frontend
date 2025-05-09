@@ -1,25 +1,38 @@
 import DewanSeni from "@/component/dewan/seni";
 import DewanTanding from "@/component/dewan/tanding";
-import { tandingIDS, tunggalReguIDS } from "@/utils/kategori";
+import { socketHosts, useWebSocket } from "@/context/SocketContext";
+import { useMatch } from "@/hooks/matchStore";
+import { gandaSoloIDS, tandingIDS, tunggalReguIDS } from "@/utils/kategori";
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom"
+import { useNavigate, useParams } from "react-router-dom"
 
 export default function Dewan() {
-    const { kategoriID } = useParams();
-    const [component, setComponent] = useState(<DewanTanding />);
-    console.log({ paramssss: kategoriID });
+    const { kategoriID, setKategoriID } = useMatch();
+    const [component, setComponent] = useState(<></>);
+    const navigate = useNavigate();
+    const webSocket = useWebSocket();
 
     useEffect(() => {
-
-        if ([...tandingIDS, "123"].includes(kategoriID)) {
+        // @ts-ignore
+        if ([...tandingIDS].includes(kategoriID)) {
             setComponent(<DewanTanding />);
         }
-
-        if ([...tunggalReguIDS, "321"].includes(kategoriID)) {
+        // @ts-ignore
+        if ([...tunggalReguIDS, ...gandaSoloIDS].includes(kategoriID)) {
             setComponent(<DewanSeni />);
         }
 
-    }, []);
+        console.log({ kategoriChanged: true, kategoriID: kategoriID });
+    }, [kategoriID]);
+
+    useEffect(() => {
+        const messages = webSocket.messages[socketHosts.annoucer];
+        const announcerTrigger = messages?.trigger ? messages?.trigger : null;
+        if (announcerTrigger !== null) {
+            setKategoriID(messages?.kategoriID); //
+            navigate(`/dewan/${messages?.kategoriID}/${messages.data}`);
+        }
+    }, [webSocket.messages]);
 
     return (
         <>

@@ -1,3 +1,7 @@
+import AdminDashboard from "@/pages/admin/Dashboard";
+import Data from "@/pages/admin/Data";
+import AdminLogin from "@/pages/admin/login";
+import Lotting from "@/pages/admin/Lotting";
 import Dewan from "@/pages/dewan";
 import Home from "@/pages/home";
 import InitApp from "@/pages/init";
@@ -11,27 +15,43 @@ export type RoutesProps = {
     title: string;
     isGlobal?: boolean;
     useHeader?: boolean;
+    isAdmin?: boolean;
 }
 
 const noAuthRoutes: RoutesProps[] = [
-    { path: "/login", component: Login, title: "Login", useHeader: false },
+    { path: "/login", component: Login, title: "Login", useHeader: false, isAdmin: false },
+    { path: "/admin/login", component: AdminLogin, title: "Admin Login", useHeader: false, isAdmin: true },
     { path: "/init-app", component: InitApp, isAuthProtected: false, title: "Init App", isGlobal: true },
 ].map(route => ({
     ...route,
     isGlobal: route.isGlobal ?? false,
     isAuthProtected: route?.isAuthProtected ?? false,
     useHeader: route?.useHeader ?? false,
+    isAdmin: route?.isAdmin ?? false,
 }));
 
 const authRoutes: RoutesProps[] = [
     { path: "/home", component: Home, title: "Home", isGlobal: false, isAuthProtected: true, useHeader: false },
     { path: "/nilai/:kategoriID/:jadwalID", component: Nilai, title: "Nilai" },
-    { path: "/dewan/:kategoriID/:jadwalID", component: Dewan, title: "Dewan" },
+    { path: "/dewan/:kategoriID/:jadwalID", component: Dewan, title: "Dewan", isAdmin: false },
 ].map(route => ({
     ...route,
     isGlobal: route.isGlobal ?? false,
     isAuthProtected: true,
     useHeader: route?.useHeader ?? true,
+    isAdmin: route?.isAdmin ?? false,
 }));
 
-export { noAuthRoutes, authRoutes };
+const adminRoutes: RoutesProps[] = [
+    { path: "dashboard", component: AdminDashboard, title: "Dashboard", useHeader: true, isAdmin: true },
+    { path: "data", component: Data, title: "Data", useHeader: true, isAdmin: true },
+    { path: "lotting", component: Lotting, title: "Lotting", useHeader: true, isAdmin: true },
+].map(route => ({
+    ...route,
+    path: `/admin/${route.path}`,
+    isAuthProtected: true,
+    useHeader: route?.useHeader ?? true,
+    isAdmin: route?.isAdmin ?? true,
+}));
+
+export { noAuthRoutes, authRoutes, adminRoutes };

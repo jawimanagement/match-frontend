@@ -19,6 +19,7 @@ export default function ModalVerificaton(params: ModalVerificationProps) {
             centered
             className="!w-4xl"
             onClose={params.handleModalClose}
+            getContainer={() => document.getElementById("fullScreenRoot")}
         >
             <div className="flex flex-col space-y-[50px] justify-center items-center !py-5">
                 <Typography.Text className="!font-bold !text-4xl !uppercase">{params.type} Verification</Typography.Text>

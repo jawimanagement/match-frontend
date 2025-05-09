@@ -1,3 +1,6 @@
+import { ControlOutlined, DatabaseOutlined, HomeOutlined } from "@ant-design/icons";
+import { ReactNode } from "react";
+
 export const dummyUserData = {
     "id": "cf76a5bb-ee73-11ed-b78a-fa163e1554d0",
     "name": "Teguh Wicaksono, S.Pd., M.Pd.,",
@@ -60,3 +63,25 @@ export const numberToRoman = (num: number) => {
 
     return map[num] || '';
 }
+
+export type AdminMenuProps = {
+    path: string;
+    title: string;
+    children?: AdminMenuProps[] | [],
+    icon: ReactNode;
+    disabled: boolean;
+}
+
+export const adminMenu: AdminMenuProps[] = [
+    { path: "dashboard", title: "Dashboard", icon: <HomeOutlined /> },
+    { path: "data", title: "Data", icon: <DatabaseOutlined /> },
+    { path: "lotting", title: "Lotting", icon: <ControlOutlined />, disabled: true },
+].map(item => ({
+    ...item,
+    disabled: item.disabled ?? false,
+}));
+
+
+export const truncateText = (text: string, maxLength: number = 20) => {
+    return text.length > maxLength ? text.substring(0, maxLength) + "..." : text;
+};

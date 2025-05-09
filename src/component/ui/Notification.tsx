@@ -5,6 +5,7 @@ import { Outlet } from "react-router-dom";
 
 export const Notification = () => {
     const notifier = useApp((state) => state.notifier);
+    const setNotifier = useApp((state) => state.setNotifier);
     const [api, contextHolder] = notification.useNotification();
 
     useEffect(() => {
@@ -18,6 +19,7 @@ export const Notification = () => {
 
             setTimeout(() => {
                 api.destroy();
+                setNotifier(null);
             }, notifier.duration || 3000);
         }
     }, [notifier]);

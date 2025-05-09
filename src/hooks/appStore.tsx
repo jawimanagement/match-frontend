@@ -36,6 +36,17 @@ interface UseAppProps {
     setShowAlert: (params: AlertProps | null) => void;
     apiURL: string | null;
     setApiURL: (params: string | null) => void;
+    selectedMenu: any[];
+    setSelectedMenu: (selectedMenu: any[]) => void;
+    sideBarCollapse: boolean;
+    setSidebarCollapse: (sidebarCollapse: boolean) => void;
+    drawerOpen: boolean;
+    setDrawerOpen: (drawerOpen: boolean) => void;
+    menuMode: "vertical" | "inline";
+    setMenuMode: (menuMode: "vertical" | "inline") => void;
+    breadCrumbs: string[];
+    setBreadCrumbs: (breadCrumbs: string[]) => void;
+    resetApp: () => void;
 }
 
 type CustomPersistOptions = PersistOptions<UseAppProps> & {
@@ -56,6 +67,17 @@ export const useApp = create(
                 setShowAlert: (params: AlertProps | null) => set({ showAlert: params }),
                 apiURL: null,
                 setApiURL: (value: string | null) => set({ apiURL: value }),
+                selectedMenu: [],
+                setSelectedMenu: (selectedMenu: string[]) => set({ selectedMenu: selectedMenu }),
+                sideBarCollapse: false,
+                setSidebarCollapse: (sideBarCollapse: boolean) => set({ sideBarCollapse: sideBarCollapse }),
+                drawerOpen: false,
+                setDrawerOpen: (drawerOpen: boolean) => set({ drawerOpen: drawerOpen }),
+                menuMode: "vertical",
+                setMenuMode: (menuMode: "vertical" | "inline") => set({ menuMode: menuMode }),
+                breadCrumbs: [],
+                setBreadCrumbs: (breadCrumbs: string[]) => set({ breadCrumbs: breadCrumbs }),
+                resetApp: () => set({ isLoading: false, selectedMenu: [], sideBarCollapse: false, drawerOpen: false, menuMode: "vertical", breadCrumbs: [], showAlert: null, showToast: null }),
             });
         },
         {

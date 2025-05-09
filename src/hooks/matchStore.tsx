@@ -8,6 +8,9 @@ interface MatchesContextType {
     setGolongan: (value: string | null) => void;
     partai: string | null;
     setPartai: (value: string | null) => void;
+    kategoriID: string | null;
+    setKategoriID: (value: string | null) => void;
+    resetMatch: () => void;
 }
 
 type CustomPersistOptions = PersistOptions<MatchesContextType> & {
@@ -24,6 +27,9 @@ export const useMatch = create(
                 setGolongan: (value: string | null) => set({ golongan: value }),
                 partai: null,
                 setPartai: (value: string | null) => set({ partai: value }),
+                kategoriID: null,
+                setKategoriID: (value: string | null) => set({ kategoriID: value }),
+                resetMatch: () => set({ kategori: null, golongan: null, partai: null, kategoriID: null }),
             })
         },
         {
