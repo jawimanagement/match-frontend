@@ -56,7 +56,7 @@ const AuthMiddleware = (params: RoutesProps): React.JSX.Element => {
             <FullscreenProvider>
                 <Layout
                     hasSider={false}
-                    className={`!bg-white !w-screen ${(userLocalStorage && params.useHeader === true) && '!h-screen'}`}
+                    className={`!bg-white !w-screen !overflow-x-hidden ${(userLocalStorage && params.useHeader === true) && '!h-screen'}`}
                 >
                     {(userLocalStorage && params.useHeader === true) && (
                         <Layout.Header className="!h-fit !border-b-2 !border-purple-400 !bg-gray-100 !px-0">
@@ -98,7 +98,7 @@ const AuthMiddleware = (params: RoutesProps): React.JSX.Element => {
                 className={`!w-screen`}
             >
                 {(userLocalStorage && params.useHeader === true) && <AdminSidebar />}
-                <Layout className="!w-screen">
+                <Layout className="!sticky !right-0 !top-0 !px-0">
                     <Header className="!px-2 !bg-white !border-b !border-gray-200 sticky top-0 z-5">
                         <div className="!flex !flex-row !justify-between !items-center my-3 mx-2">
                             <MenuUnfoldOutlined

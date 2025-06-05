@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/authStore";
 import { getJadwalTanding, getNotificationTanding } from "@/api/action/dewan";
 import { socketHosts, useWebSocket } from "@/context/SocketContext";
 import { useMatch } from "@/hooks/matchStore";
+import { tandingIDS } from "@/utils/kategori";
 
 export default function DewanTanding() {
     const [timer, setTimer] = useState({ minute: "00", second: "00" });
@@ -40,9 +41,7 @@ export default function DewanTanding() {
     const handleModalClose = () => setVerificationResult(null);
     const { isLoading, setIsLoading, setNotifier } = useApp();
     const { user } = useAuth();
-    const { setKategori, setGolongan, setPartai, kategoriID, setKategoriID } = useMatch();
-    const [iDKategori, setIDKategori] = useState(kategoriID);
-    const [jadwalID, setJadwalID] = useState(null);
+    const { setKategori, setGolongan, setPartai, kategoriID, setKategoriID, jadwalID, setJadwalID } = useMatch();
     const [finalScore, setFinalScore] = useState({ dewan: { blue: 0, red: 0 }, judge: { blue: 0, red: 0 } });
 
     useEffect(() => {
@@ -52,6 +51,7 @@ export default function DewanTanding() {
             setIsLoading(true);
             setValidationResult(result);
             if (verificationResult.some(item => item.value === null) === false) {
+                if (result === null) setValidationResult(0);
                 setTimeout(() => {
                     setOpenModal(false);
                     setIsLoading(false);
@@ -61,6 +61,8 @@ export default function DewanTanding() {
     }, [verificationResult]);
 
     const getScoreData = async () => {
+        setTimer({ minute: "00", second: "00" });
+        setIsLoading(true);
         await getJadwalTanding({ eventID: user?.event_id, arena: user?.arena })
             .then((response) => {
                 setAthletes(() => ({
@@ -74,45 +76,24 @@ export default function DewanTanding() {
                     },
                 }));
                 setScores(response.data.score);
+                setFinalScore(response.data.finalScore);
                 setRound(parseInt(response.data.jadwal.round));
                 setKategori(`${response.data.jadwal.kategori} ${response.data.jadwal.kelas}`);
                 setGolongan(`${response.data.jadwal.gender} ${response.data.jadwal.golongan}`);
                 setPartai(response.data.jadwal.partai);
-                setFinalScore(response.data.finalScore);
 
-                if (response.data.jadwal.kategori_id !== kategoriID) setKategoriID(response.data.jadwal.kategori_id);
-
-                if (response.data.jadwal.id !== jadwalID) setJadwalID(response.data.jadwal.id);
+                setJadwalID(response.data.jadwal.id);
             })
-            .catch((error) => setNotifier({ type: "error", description: error?.message }));
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+            .finally(() => setIsLoading(false));
     }
 
-    useEffect(() => { setIDKategori(kategoriID) }, [kategoriID]);
-
     useEffect(() => {
-
-        setTimer({ minute: "00", second: "00" });
-
-        setIsLoading(true);
-
-        const firstFetch = async () => {
-            await getScoreData();
-            timeoutRef.current = setTimeout(firstFetch, 1500);
+        // @ts-ignore
+        if ([...tandingIDS].includes(kategoriID)) {
+            getScoreData();
         }
-
-        firstFetch();
-
-        setTimeout(() => {
-            setIsLoading(false);
-        }, 1000);
-
-        return () => {
-            if (timeoutRef.current) {
-                clearTimeout(timeoutRef.current);
-            }
-        };
-
-    }, [iDKategori]);
+    }, [kategoriID]);
 
 
     const getLastNotification = async (/** @type {string} */ jadwalID) => {
@@ -194,9 +175,35 @@ export default function DewanTanding() {
     });
 
     useEffect(() => {
-        const dewanMessage = webSocket.messages[socketHosts.dewan];
-        const timerMessage = webSocket.messages[socketHosts.timer];
-        const juriMessage = webSocket.messages[socketHosts.juri];
+        const jadwalMessage = webSocket.messages?.[socketHosts.jadwal];
+        if (jadwalMessage) {
+            if (jadwalMessage?.status === "ok") {
+                setScores(jadwalMessage?.data?.score?.score);
+                setFinalScore(jadwalMessage?.data?.score?.finalScore);
+            }
+
+            if (jadwalMessage?.status === "error") {
+                setNotifier({ type: "error", description: "Socket error : " + jadwalMessage?.message });
+            }
+        }
+    }, [webSocket.messages?.[socketHosts.jadwal]]);
+
+    useEffect(() => {
+        const messages = webSocket.messages?.[socketHosts.annoucer];
+        const announcerTrigger = messages?.trigger ? messages?.trigger : null;
+        if (announcerTrigger !== null && (announcerTrigger === "jadwal" || announcerTrigger === "match" || announcerTrigger === "corner")) {
+            if ([...tandingIDS].includes(messages?.kategoriID)) {
+                console.log({ messages });
+                setKategoriID(messages?.kategoriID);
+                getScoreData();
+            }
+        }
+    }, [webSocket.messages?.[socketHosts.annoucer]?.data]);
+
+    useEffect(() => {
+        const dewanMessage = webSocket.messages?.[socketHosts.dewan];
+        const timerMessage = webSocket.messages?.[socketHosts.timer];
+        const juriMessage = webSocket.messages?.[socketHosts.juri];
 
         // dewan message
         if (dewanMessage?.trigger && dewanMessage?.trigger === "verification") {
@@ -205,7 +212,12 @@ export default function DewanTanding() {
         }
         // timer message
         if (timerMessage?.trigger && timerMessage.trigger === "timer") {
-            setTimer({ minute: timerMessage.timer.minute, second: timerMessage.timer.second });
+            setTimer({ minute: String(timerMessage.timer.minute), second: String(timerMessage.timer.second) });
+        }
+
+        // timer message
+        if (timerMessage?.trigger && timerMessage.trigger === "round") {
+            setRound(parseInt(timerMessage.data));
         }
         // judge message
         if (juriMessage?.trigger && juriMessage?.trigger === "verification") {
@@ -220,7 +232,11 @@ export default function DewanTanding() {
 
         console.log({ msg: webSocket.messages });
 
-    }, [webSocket.messages]);
+    }, [
+        webSocket.messages?.[socketHosts.dewan],
+        webSocket.messages?.[socketHosts.timer],
+        webSocket.messages?.[socketHosts.juri],
+    ]);
 
     return (
         <>
@@ -246,7 +262,7 @@ export default function DewanTanding() {
                         <div className="bg-blue-800 !justify-center !items-center !text-center !shadow-xl !inset-shadow-sm inset-shadow-black !p-3 !rounded-sm !min-w-[25%]">
                             <Typography.Text className="!font-bold !text-6xl !text-white">{finalScore.dewan.blue + finalScore.judge.blue}</Typography.Text>
                         </div>
-                        <Typography.Text className="!font-bold !text-5xl">{timer.minute} : {timer.second}</Typography.Text>
+                        <Typography.Text className="!font-bold !text-5xl">{timer.minute.padStart(2, "0")} : {timer.second.padStart(2, "0")}</Typography.Text>
                         <div className="bg-red-800 !justify-center !items-center !text-center !shadow-xl !inset-shadow-sm inset-shadow-black !p-3 !rounded-sm !min-w-[25%]">
                             <Typography.Text className="!font-bold !text-6xl !text-white">{finalScore.dewan.red + finalScore.judge.red}</Typography.Text>
                         </div>
@@ -260,7 +276,7 @@ export default function DewanTanding() {
                         </Typography.Text>
                     </div>
                 </div>
-                <div className="!w-full flex flex-col space-y-2" key={111}>
+                <div className="!w-full flex flex-col space-y-5" key={111}>
                     <div className="grid grid-cols-14 gap-x-[1px] !items-center">
                         {finalColumns.map(item => (
                             <React.Fragment key={item.dataIndex}>
@@ -282,7 +298,7 @@ export default function DewanTanding() {
                                             <div className={`${Array.isArray(scores[i][item.dataIndex]) ? "grid grid-cols-3 gap-1 content-start" : "flex !justify-center"} !w-full !shadow-md !bg-white !items-center !p-2 !min-h-[110px] !max-h-[110px]`} style={{ overflowY: 'auto', scrollbarWidth: "thin" }}>
                                                 {Array.isArray(scores[i][item.dataIndex]) ? (
                                                     <>
-                                                        {scores[i][item.dataIndex].map((/** @type {{ valid: string | boolean; value: string | number | bigint | boolean | React.ReactElement<unknown, string | React.JSXElementConstructor<any>> | Iterable<React.ReactNode> | React.ReactPortal | Promise<string | number | bigint | boolean | React.ReactPortal | React.ReactElement<unknown, string | React.JSXElementConstructor<any>> | Iterable<React.ReactNode>>; }} */ itm, /** @type {string} */ ii) => (
+                                                        {scores[i][item.dataIndex].map((/** @type {{ valid: string | boolean; value: any; }} */ itm, /** @type {string} */ ii) => (
                                                             <React.Fragment key={item.dataIndex + ii}>
                                                                 <Tag style={{ minWidth: 22, fontSize: 12, maxHeight: 22 }} className="!font-bold" color={`${itm.valid === "wait" ? "#1a1a1a" : (itm.valid === true ? "#52c41a" : "error")}`}>{itm.value}</Tag>
                                                             </React.Fragment>
@@ -299,18 +315,18 @@ export default function DewanTanding() {
                         </React.Fragment>
                     ))}
                 </div>
-                <div className="grid grid-cols-14 gap-x-[1px]">
-                    <div className="col-span-4 flex justify-center items-center !shadow-md !bg-white !w-full !py-2">
-                        <Typography.Text className="!font-bold !text-2xl">{finalScore.dewan.blue}</Typography.Text>
+                <div className="grid grid-cols-14 gap-x-[3px]">
+                    <div className="col-span-4 flex justify-center items-center !shadow-md !bg-white !w-full !py-2 border-1 border-blue-500">
+                        <Typography.Text className="!font-bold !text-6xl">{finalScore.dewan.blue}</Typography.Text>
                     </div>
-                    <div className="col-span-3 flex justify-center items-center !shadow-md !bg-white !w-full !py-2">
-                        <Typography.Text className="!font-bold !text-2xl">{finalScore.judge.blue}</Typography.Text>
+                    <div className="col-span-3 flex justify-center items-center !shadow-md !bg-white !w-full !py-2 border-1 border-blue-500">
+                        <Typography.Text className="!font-bold !text-6xl">{finalScore.judge.blue}</Typography.Text>
                     </div>
-                    <div className="col-span-3 flex justify-center items-center !shadow-md !bg-white !w-full !py-2">
-                        <Typography.Text className="!font-bold !text-2xl">{finalScore.judge.red}</Typography.Text>
+                    <div className="col-span-3 flex justify-center items-center !shadow-md !bg-white !w-full !py-2 border-1 border-red-500">
+                        <Typography.Text className="!font-bold !text-6xl">{finalScore.judge.red}</Typography.Text>
                     </div>
-                    <div className="col-span-4 flex justify-center items-center !shadow-md !bg-white !w-full !py-2">
-                        <Typography.Text className="!font-bold !text-2xl">{finalScore.dewan.red}</Typography.Text>
+                    <div className="col-span-4 flex justify-center items-center !shadow-md !bg-white !w-full !py-2 border-1 border-red-500">
+                        <Typography.Text className="!font-bold !text-6xl">{finalScore.dewan.red}</Typography.Text>
                     </div>
                 </div>
             </div>

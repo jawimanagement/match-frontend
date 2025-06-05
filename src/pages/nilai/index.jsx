@@ -1,29 +1,34 @@
 import NilaiSeni from "@/component/nilai/seni";
 import NilaiTanding from "@/component/nilai/tanding";
-import { tandingIDS, tunggalReguIDS } from "@/utils/kategori";
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom"
+import { socketHosts, useWebSocket } from "@/context/SocketContext";
+import { useMatch } from "@/hooks/matchStore";
+import { gandaSoloIDS, tandingIDS, tunggalReguIDS } from "@/utils/kategori";
+import { useEffect, useRef, useState } from "react";
 
 export default function Nilai() {
-    const { kategoriID } = useParams();
-    const [component, setComponent] = useState(<NilaiTanding />);
-    console.log({ paramssss: kategoriID });
+    const { kategoriID, setKategoriID } = useMatch();;
+    const webSocket = useWebSocket();
+    const timeoutRef = useRef(null);
+
+    const [currentKategoriID, setCurrentKategoriID] = useState(kategoriID);
 
     useEffect(() => {
+        const messages = webSocket.messages?.[socketHosts.annoucer];
+        const announcerTrigger = messages?.trigger ? messages?.trigger : null;
 
-        if ([...tandingIDS, "123"].includes(kategoriID)) {
-            setComponent(<NilaiTanding />);
+        if (announcerTrigger !== null && (announcerTrigger === "jadwal" || announcerTrigger === "match" || announcerTrigger === "corner")) {
+            if (kategoriID !== messages?.kategoriID) {
+                setCurrentKategoriID(messages?.kategoriID);
+            }
+
+            setKategoriID(messages?.kategoriID);
         }
-
-        if ([...tunggalReguIDS, "321"].includes(kategoriID)) {
-            setComponent(<NilaiSeni />);
-        }
-
-    }, []);
+    }, [webSocket.messages?.[socketHosts.annoucer]]);
 
     return (
         <>
-            {component}
+            {/* @ts-ignore */}
+            {[...tunggalReguIDS, ...gandaSoloIDS].includes(currentKategoriID) ? <NilaiSeni key="seni" ref={timeoutRef} /> : <NilaiTanding ref={timeoutRef} />}
         </>
-    )
+    );
 }

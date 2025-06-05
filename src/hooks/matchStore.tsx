@@ -10,6 +10,8 @@ interface MatchesContextType {
     setPartai: (value: string | null) => void;
     kategoriID: string | null;
     setKategoriID: (value: string | null) => void;
+    jadwalID: string | null;
+    setJadwalID: (value: string | null) => void;
     resetMatch: () => void;
 }
 
@@ -29,7 +31,9 @@ export const useMatch = create(
                 setPartai: (value: string | null) => set({ partai: value }),
                 kategoriID: null,
                 setKategoriID: (value: string | null) => set({ kategoriID: value }),
-                resetMatch: () => set({ kategori: null, golongan: null, partai: null, kategoriID: null }),
+                jadwalID: null,
+                setJadwalID: (value: string | null) => set({ jadwalID: value }),
+                resetMatch: () => set({ kategori: null, golongan: null, partai: null, kategoriID: null, jadwalID: null }),
             })
         },
         {

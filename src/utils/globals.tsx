@@ -24,7 +24,7 @@ export const dummyUserData = {
     "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpZCI6ImNmNzZhNWJiLWVlNzMtMTFlZC1iNzhhLWZhMTYzZTE1NTRkMCIsImlhdCI6MTc0Mzg4NTE5MCwiZXhwIjoxNzQzOTcxNTkwfQ.F6Ra3W_WtohrLiC5Kc-IqnT19DzZb1mifUVREHneObw",
 };
 
-export const findMostDominatedValue = (verificationResult: { value: number | null }[]) => {
+export const findMostDominatedValue = (verificationResult: { value: number | null }[]): number | null => {
     const counts = { 0: 0, 1: 0, 2: 0 };
 
     verificationResult.forEach(item => {
@@ -75,7 +75,7 @@ export type AdminMenuProps = {
 export const adminMenu: AdminMenuProps[] = [
     { path: "dashboard", title: "Dashboard", icon: <HomeOutlined /> },
     { path: "data", title: "Data", icon: <DatabaseOutlined /> },
-    { path: "lotting", title: "Lotting", icon: <ControlOutlined />, disabled: true },
+    { path: "lotting", title: "Lotting", icon: <ControlOutlined />, disabled: false },
 ].map(item => ({
     ...item,
     disabled: item.disabled ?? false,
@@ -85,3 +85,12 @@ export const adminMenu: AdminMenuProps[] = [
 export const truncateText = (text: string, maxLength: number = 20) => {
     return text.length > maxLength ? text.substring(0, maxLength) + "..." : text;
 };
+
+
+/**
+ * Generates a random string of lowercase letters with the specified length.
+ *
+ * @param {number} [length=6] - The length of the random string to generate.
+ * @returns {string} A string consisting of random lowercase letters.
+ */
+export const randomLetter = (length = 8) => Array.from({ length: length }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');

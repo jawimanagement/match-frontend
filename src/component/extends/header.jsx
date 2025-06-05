@@ -35,13 +35,13 @@ export default function Headers() {
         confirm({
             title: 'Warning',
             icon: <ExclamationCircleFilled />,
-            content: 'Are you sure sign out?',
+            content: 'Are you sure log out?',
             okText: 'Yes',
-            // okType: 'danger',
             cancelText: 'No',
             onOk: async () => {
                 await triggerLogout()
                     .then(() => navigate('/login'));
+                // .then(() => window.location.reload());
             },
             onCancel() { },
             centered: true,
@@ -121,16 +121,16 @@ export default function Headers() {
 
             </Modal>
             {/* Modal */}
-            <div className="grid grid-cols-8 !items-start !justify-between">
+            <div className="grid grid-cols-11 !items-start !justify-center">
                 {isLoading === true ? (
-                    <Skeleton.Button className="!mt-2 !ml-2 !mb-0 !col-span-3" active />
+                    <Skeleton.Button className="!col-span-4 !mt-2 !ml-2 !mb-0" active />
                 ) : (
-                    <Typography.Text className="!ml-2 !text-6xl !font-bold mt-2 !col-span-3">A{user?.arena} - {partai ?? 0}</Typography.Text>
+                    <Typography.Text className="!col-span-4 !ml-2 !text-6xl !font-bold mt-2">A{user?.arena} - {partai ?? 0}</Typography.Text>
                 )}
-                <div className="col-span-2 !h-[42px] shadow-md !rounded-t-none !bg-purple-400 !rounded-b-[60px] !px-10 !py-0 !flex !items-start !justify-center !w-max">
-                    <span className="font-bold text-md uppercase text-white !inline-block !align-top !leading-10 !text-center">{user?.eventName ?? "Pencak Silat"}</span>
+                <div className="!col-span-3 !h-[42px] shadow-md !rounded-t-none !bg-purple-400 !rounded-b-[40px] !px-15 !py-0 !flex !items-center !justify-center !w-max">
+                    <span className="font-bold text-md uppercase text-white !inline-block !text-center">{user?.eventName ?? "Pencak Silat"}</span>
                 </div>
-                <div className="!flex !flex-col !space-y-0 !mr-2 mt-2 col-span-3">
+                <div className="!col-span-4 !flex !flex-col !space-y-0 !mr-2 mt-2">
                     {isLoading === true ? (
                         <>
                             <Skeleton.Button className="!mt-2 !ml-2 !mb-0 !text-end" active />

@@ -76,8 +76,8 @@ function AdminLogin() {
 
                 </Form>
 
-                <span onClick={() => navigate('/init-app')} className="uppercase !font-bold !text-blue-500 !cursor-pointer" >
-                    <LeftOutlined /> Back to Init App
+                <span onClick={() => navigate('/login')} className="uppercase !font-bold !text-blue-500 !cursor-pointer" >
+                    <LeftOutlined /> Back
                 </span>
             </Card>
         </div>

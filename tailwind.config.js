@@ -9,7 +9,17 @@ export default {
             colors: {
                 "blueCorner": "#060c77",
                 "redCorner": "#770606",
-            }
+            },
+            keyframes: {
+                fly_old: {
+                    '0%': { transform: 'translateY(100%)', opacity: 0 },
+                    '50%': { opacity: 1 },
+                    '100%': { transform: 'translateY(-100%)', opacity: 0 },
+                },
+            },
+            animation: {
+                fly_old: 'fly 2s linear forwards',
+            },
         }
     },
     plugins: [require('tailwind-scrollbar')],

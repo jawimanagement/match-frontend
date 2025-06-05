@@ -14,7 +14,7 @@ export default function DewanSeni() {
     const [judgeCount, setJudgeCount] = useState(10);
     const [athletes, setAthletes] = useState({ name: "Pesilat", kontingen: "Kontingen" });
     const [corner, setCorner] = useState(1);
-    const [avatar, setAvatar] = useState(["O", "W", "I"]);
+    const [avatar, setAvatar] = useState(["A", "B"]);
     const { isLoading, setIsLoading, setNotifier } = useApp();
     const [timer, setTimer] = useState({ minute: "00", second: "00" });
     const { user } = useAuth();
@@ -28,35 +28,28 @@ export default function DewanSeni() {
         total: 0.000,
         penalty: 0.00,
     });
-    const timeoutRef = useRef(null);
-    const { kategoriID, setKategoriID, setKategori, setGolongan } = useMatch();
+    const { kategoriID, setKategoriID, setKategori, setGolongan, setJadwalID } = useMatch();
     const webSocket = useWebSocket();
-    const [iDKategori, setIDKategori] = useState(kategoriID);
-    const [jadwalID, setJadwalID] = useState(null);
 
     const getScheduleTGR = async (/** @type {string} */ kategoriIDS) => {
+        setTimer({ minute: "00", second: "00" });
+
+        setIsLoading(true);
+
         await getJadwalTGR({ eventID: user?.event_id, arena: user?.arena, kategoriID: kategoriIDS, userID: user?.id })
             .then((response) => {
-                setAthletes(() => ({ name: response.data.athletes, kontingen: response.data.kontingen }));
+                setAthletes({ name: response.data.athletes, kontingen: response.data.kontingen });
                 setCorner(parseInt(response.data.status));
                 // @ts-ignore
-                if (tunggalReguIDS.includes(kategoriID)) {
+                if (tunggalReguIDS.includes(kategoriIDS)) {
                     setJurusType(tunggalReguJurusType);
                 }
                 // @ts-ignore
-                if (gandaSoloIDS.includes(kategoriID)) {
+                if (gandaSoloIDS.includes(kategoriIDS)) {
                     setJurusType(gandaSoloJurusType);
                 }
 
-                if (response.data.id !== jadwalID) {
-                    console.log({ newJadwalID: response.data.id, previousID: jadwalID });
-                    setJadwalID(response.data.id);
-                };
-
-                if (response.data.id !== jadwalID) {
-                    console.log({ newKategoriID: response.data.kategori_id, previousID: iDKategori });
-                    setKategoriID(response.data.kategori_id);
-                };
+                setJadwalID(response.data.id);
 
                 setKategori(`${response.data.kategori}`);
                 setGolongan(`${response.data.gender} ${response.data.golongan}`);
@@ -72,37 +65,19 @@ export default function DewanSeni() {
                 setMedian(Array.from(response.data.score.medianJudges));
 
             })
-            .catch((error) => setNotifier({ type: "error", description: error?.message }));
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+            .finally(() => setIsLoading(false));
     }
 
-
-    useEffect(() => { setIDKategori(kategoriID) }, [kategoriID]);
+    useEffect(() => {
+        console.log({ cok: true });
+    }, [kategoriID]);
 
     useEffect(() => {
-
-        console.log({ firstMount: true });
-
-        setTimer({ minute: "00", second: "00" });
-
-        setIsLoading(true);
-
-        const firstFetch = async () => {
-            await getScheduleTGR(iDKategori);
-            timeoutRef.current = setTimeout(firstFetch, 1500);
+        if (kategoriID) {
+            getScheduleTGR(kategoriID);
         }
-
-        firstFetch();
-
-        setTimeout(() => {
-            setIsLoading(false);
-        }, 1000);
-
-        return () => {
-            if (timeoutRef.current) {
-                clearTimeout(timeoutRef.current);
-            }
-        };
-    }, [iDKategori]);
+    }, []);
 
     useEffect(() => {
         const initialName = athletes.name.split(", ");
@@ -112,21 +87,46 @@ export default function DewanSeni() {
         setAvatar(newAvatar);
     }, [athletes]);
 
+
     useEffect(() => {
-        if (judgeScore.length < 1) {
-            setIsLoading(true);
-        } else {
-            if (judgeScore.length % 2 !== 0) setIsLoading(true);
-            if (judgeScore.length % 2 === 0) setIsLoading(false);
+        const jadwalMessage = webSocket.messages?.[socketHosts.jadwal];
+        if (jadwalMessage) {
+            if (jadwalMessage?.status === "ok") {
+                setJudgeScore(Array.from(jadwalMessage?.data?.score?.judge).filter(item => item !== null));
+
+                setFinalScore({
+                    median: jadwalMessage?.data?.score?.median,
+                    dev: jadwalMessage?.data?.score?.dev,
+                    total: jadwalMessage?.data?.score?.total,
+                    penalty: jadwalMessage?.data?.score?.penalty?.total ?? 0.00,
+                });
+
+                setMedian(Array.from(jadwalMessage?.data?.score?.medianJudges));
+            }
+            if (jadwalMessage?.status === "error") {
+                setNotifier({ type: "error", description: "Socket error : " + jadwalMessage?.message });
+            }
         }
-    }, [judgeScore]);
+    }, [webSocket.messages?.[socketHosts.jadwal]]);
+
+    useEffect(() => {
+        const messages = webSocket.messages?.[socketHosts.annoucer];
+        const announcerTrigger = messages?.trigger ? messages?.trigger : null;
+        console.log({ messages });
+        if (announcerTrigger !== null && (announcerTrigger === "jadwal" || announcerTrigger === "match" || announcerTrigger === "corner")) {
+            if ([...tunggalReguIDS, ...gandaSoloIDS].includes(messages?.kategoriID)) {
+                setKategoriID(messages?.kategoriID);
+                getScheduleTGR(messages?.kategoriID);
+            }
+        }
+    }, [webSocket.messages?.[socketHosts.annoucer]?.data]);
 
     useEffect(() => {
         const timerMessage = webSocket.messages[socketHosts.timer];
         if (timerMessage?.trigger && timerMessage.trigger === "timer") {
-            setTimer({ minute: timerMessage.timer.minute, second: timerMessage.timer.second });
+            setTimer({ minute: String(timerMessage.timer.minute), second: String(timerMessage.timer.second) });
         }
-    }, [webSocket.messages]);
+    }, [webSocket.messages?.[socketHosts.timer]]);
 
     return (
         <React.Fragment key={1}>
@@ -225,7 +225,7 @@ export default function DewanSeni() {
                         </div>
                     </div>
                 ) : (
-                    <div className="flex flex-col space-y-1 px-2">
+                    <div className="flex flex-col space-y-3 px-2">
                         <div className="flex flex-row justify-between items-center">
                             <Avatar.Group size={{ xl: 55 }} className="!mr-auto">
                                 {avatar.map((item) => (
@@ -237,7 +237,7 @@ export default function DewanSeni() {
                                 <Typography.Text className={`!font-bold !text-3xl !mb-0 !capitalize ${corner === 1 ? "!text-red-600" : "!text-blue-600"}`}>{truncateText(athletes.kontingen)}</Typography.Text>
                             </div>
                         </div>
-                        <div className={`flex flex-col space-y-${jurusType.length === 3 ? "3" : "1"}`}>
+                        <div className={`flex flex-col space-y-${jurusType.length === 3 ? "6" : "2"}`}>
                             <div className="flex flex-row justify-between items-start space-x-2 !p-0 !w-full !h-full">
                                 {judgeScore.map((_, i) => (
                                     <>
@@ -270,7 +270,7 @@ export default function DewanSeni() {
                                 </React.Fragment>
                             ))}
                         </div>
-                        <div className="grid grid-cols-6 grid-rows-2 gap-2">
+                        <div className="grid grid-cols-6 grid-rows-2 gap-x-2 gap-y-4">
                             <div className="col-span-2 flex flex-col items-center justify-between !shadow-md !bg-white p-3">
                                 <Typography.Text className="!font-bold !uppercase !mb-2">median</Typography.Text>
                                 <div className="flex items-center">
@@ -287,7 +287,7 @@ export default function DewanSeni() {
                                 <Typography.Text className="!font-bold !uppercase !text-8xl">{finalScore.total}</Typography.Text>
                             </div>
                             <div className="col-span-2 flex flex-col items-center justify-center !shadow-md !bg-white p-3">
-                                <Typography.Text className="!font-bold !uppercase !text-6xl">{timer.minute} : {timer.second}</Typography.Text>
+                                <Typography.Text className="!font-bold !uppercase !text-6xl">{timer.minute.padStart(2, "0")} : {timer.second.padStart(2, "0")}</Typography.Text>
                             </div>
                             <div className="col-span-2 flex flex-col items-center justify-between !shadow-md !bg-white p-3">
                                 <Typography.Text className="!font-bold !uppercase !mb-2">deviation</Typography.Text>

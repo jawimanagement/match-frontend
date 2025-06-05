@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import ReconnectingWebSocket from "reconnecting-websocket";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import ReconnectingWebSocket, { CloseEvent } from "reconnecting-websocket";
 import { useApp } from "@/hooks/appStore";
 import { useAuth } from "@/hooks/authStore";
+import { useMatch } from "@/hooks/matchStore";
+import { randomLetter } from "@/utils/globals";
 
 interface WebSocketContextType {
     sockets: Record<string, ReconnectingWebSocket | null>;
@@ -14,7 +16,19 @@ export let socketHosts = {
     timer: 'ws://',
     annoucer: 'ws://',
     juri: 'ws://',
+    jadwal: 'ws://',
 }
+
+export const getSocketHosts = (apiURL: string, arena: string) => {
+    const base = apiURL.split(":")[0];
+    return {
+        annoucer: `ws://${base}:88/operator/${arena}`,
+        dewan: `ws://${base}:88/dewan/${arena}`,
+        timer: `ws://${base}:88/timer/${arena}`,
+        juri: `ws://${base}:88/juri/${arena}`,
+        jadwal: `ws://${base}:88/jadwal/${arena}`,
+    };
+};
 
 const WebSocketContext = createContext<WebSocketContextType | null>(null);
 
@@ -25,6 +39,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     const apiURL = useApp((state) => state.apiURL);
     const user = useAuth((state) => state.user)
     const arena = user?.arena;
+    const jadwalID = useMatch(s => s.jadwalID);
     const setNotifier = useApp((state) => state.setNotifier);
 
     useEffect(() => {
@@ -34,19 +49,32 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
             socketHosts.dewan = `ws://${formatedAPIURL}:88/dewan/${arena}`;
             socketHosts.timer = `ws://${formatedAPIURL}:88/timer/${arena}`;
             socketHosts.juri = `ws://${formatedAPIURL}:88/juri/${arena}`;
+            socketHosts.jadwal = `ws://${formatedAPIURL}:88/jadwal/${arena}`;
         }
     }, [apiURL, user]);
 
     useEffect(() => {
 
         if (apiURL !== null && arena !== null) {
+            console.log("Close old connection before open new connection during jadwal ID changes...");
 
-            const hosts = [
-                `${socketHosts.dewan}`,
-                `${socketHosts.timer}`,
-                `${socketHosts.annoucer}`,
-                `${socketHosts.juri}`,
-            ];
+            const socketHost = getSocketHosts(apiURL, arena);
+
+            const hosts = Object.values(socketHost);
+
+            hosts.forEach((host) => {
+                if (socketsRef.current[host]) {
+                    socketsRef.current[host].close(3000, "Closed by system");
+                    console.log(`✅ Closed websocket from host : ${host}`);
+                }
+            });
+
+            socketsRef.current = {};
+            setMessages({});
+
+            console.log("✅ Clean up socket refs and entire messages");
+
+            console.log("Prepare to open new connection...");
 
             hosts.forEach((host) => {
                 if (!socketsRef.current[host]) {
@@ -54,7 +82,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                     const socket = new ReconnectingWebSocket(host);
 
                     socket.onopen = () => {
-                        // console.log(`✅ Connected to ${host}`);
+                        console.log(`✅ Connected to ${host}`);
                         lastPongRef.current[host] = Date.now();
                     };
 
@@ -67,17 +95,28 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                             lastPongRef.current[host] = Date.now();
                             // console.log(`✅ Pong received from ${host}`);
                         } else {
-                            setMessages((prev) => ({ ...prev, [host]: JSON.parse(event.data) }));
+                            try {
+                                const parsed = JSON.parse(event.data);
+                                setMessages(prev => ({ ...prev, [host]: parsed }));
+                            } catch (err) {
+                                console.warn(`❌ Failed to parse JSON from ${host}:`, event.data);
+                            }
                         }
                     };
 
                     socket.onerror = (error) => setNotifier({ type: "error", description: error.message, duration: 1000 });
-                    socket.onclose = () => setNotifier({ type: "warning", description: `Connection closed for ${host}, try to reconnecting..`, duration: 1000 });
+
+                    socket.onclose = (e: CloseEvent) => {
+                        if (e.reason !== "Closed by system") {
+                            setNotifier({ type: "warning", description: `Connection closed for ${host}, try to reconnecting..`, duration: 1000 })
+                        }
+                    };
 
                     // Store WebSocket instance
                     socketsRef.current[host] = socket;
                 }
             });
+
 
             // Ping every 10 seconds
             const pingInterval = setInterval(() => {
@@ -101,25 +140,39 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                 });
             }, 5000);
 
+            const jadwalInterval = setInterval(() => {
+                hosts.forEach((host) => {
+                    if (host === socketHost.jadwal) {
+                        const socket = socketsRef.current[host];
+                        if (socket && socket.readyState === WebSocket.OPEN) {
+                            // console.log(`📤 Sending ping to ${host}`);
+                            socket.send(JSON.stringify({ requestType: "jadwal", eventID: user?.event_id, arena, role: user?.name }));
+                        }
+                    }
+                });
+            }, 1500);
+
             return () => {
                 clearInterval(pingInterval);
+                clearInterval(jadwalInterval);
                 clearInterval(pongCheckInterval);
             };
         }
-    }, [apiURL]);
+    }, [apiURL, jadwalID]);
 
 
-    const sendMessage = async (host: string, message: any) => {
+    const sendMessage = useCallback(async (host: string, message: any) => {
         const socket = socketsRef.current[host];
         if (socket && socket.readyState === WebSocket.OPEN) {
-            socket.send(JSON.stringify(message));
+            const newMessage = { ...message, id: randomLetter(36) };
+            socket.send(JSON.stringify(newMessage));
             console.log(`✅ success sending message`);
+            return true;
         } else {
             console.warn(`⚠️ WebSocket not open for ${host}`);
+            return false;
         }
-
-        return true; //
-    };
+    }, []);
 
     const value = useMemo(() => ({ messages, setMessages, sendMessage, sockets: socketsRef.current }), [messages, socketsRef.current]);
 

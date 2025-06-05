@@ -1,36 +1,44 @@
-import { Navigate, Route, BrowserRouter as Router, Routes } from "react-router-dom"
+import { createBrowserRouter, createRoutesFromElements, Navigate, redirect, Route, RouterProvider } from "react-router-dom"
 import { adminRoutes, authRoutes, noAuthRoutes } from "./routes/allRoutes";
 import { AuthMiddleware } from "./routes/middleware";
 import NotFound from "./pages/not-found";
 import { useAuth } from "./hooks/authStore";
 import { useApp } from "./hooks/appStore";
+import ErrorPage from "./component/ErrorPage";
 
 function App() {
   const user = useAuth((state) => state.user);
   const apiURL = useApp((state) => state.apiURL);
 
-  return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<Navigate to={apiURL ? (user ? '/home' : '/login') : '/init-app'} replace />} />
-
-        {noAuthRoutes.map((route) => (
-          <Route key={route.path} path={route.path} element={<AuthMiddleware path={route.path} component={route.component} isAuthProtected={route.isAuthProtected ?? false} title={route.title} isGlobal={route.isGlobal} useHeader={route.useHeader} isAdmin={route.isAdmin} />} />
-        ))}
-
-        {authRoutes.map((route) => (
-          <Route key={route.path} path={route.path} element={<AuthMiddleware path={route.path} component={route.component} isAuthProtected={route.isAuthProtected ?? true} title={route.title} isGlobal={route.isGlobal} useHeader={route.useHeader} isAdmin={route.isAdmin} />} />
-        ))}
-
-        {adminRoutes.map((route) => (
-          <Route key={route.path} path={route.path} element={<AuthMiddleware path={route.path} component={route.component} isAuthProtected={route.isAuthProtected ?? true} title={route.title} isGlobal={route.isGlobal} useHeader={route.useHeader} isAdmin={route.isAdmin} />} />
+  const router = createBrowserRouter(
+    createRoutesFromElements(
+      <>
+        <Route path="/" element={<Navigate to={user ? "/home" : "/login"} replace />} />
+        {[...noAuthRoutes, ...authRoutes, ...adminRoutes].map((route) => (
+          <Route
+            key={route.path}
+            path={route.path}
+            element={
+              <AuthMiddleware
+                path={route.path}
+                component={route.component}
+                isAuthProtected={route.isAuthProtected}
+                title={route.title}
+                isGlobal={route.isGlobal}
+                useHeader={route.useHeader}
+                isAdmin={route.isAdmin}
+              />
+            }
+            errorElement={<ErrorPage />}
+          />
         ))}
 
         <Route path="*" element={<NotFound />} />
+      </>
+    )
+  );
 
-      </Routes>
-    </Router>
-  )
+  return <RouterProvider router={router} />;
 }
 
 export default App

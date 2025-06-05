@@ -1,3 +1,4 @@
+import FinalScoreSeni from "@/component/ui/FinalScore";
 import AdminDashboard from "@/pages/admin/Dashboard";
 import Data from "@/pages/admin/Data";
 import AdminLogin from "@/pages/admin/login";
@@ -32,8 +33,9 @@ const noAuthRoutes: RoutesProps[] = [
 
 const authRoutes: RoutesProps[] = [
     { path: "/home", component: Home, title: "Home", isGlobal: false, isAuthProtected: true, useHeader: false },
-    { path: "/nilai/:kategoriID/:jadwalID", component: Nilai, title: "Nilai" },
-    { path: "/dewan/:kategoriID/:jadwalID", component: Dewan, title: "Dewan", isAdmin: false },
+    { path: "/nilai", component: Nilai, title: "Nilai" },
+    { path: "/result/artistic", component: FinalScoreSeni, title: "Artistic Result" },
+    { path: "/dewan", component: Dewan, title: "Dewan", isAdmin: false },
 ].map(route => ({
     ...route,
     isGlobal: route.isGlobal ?? false,

@@ -11,7 +11,7 @@ export default function Home() {
     const navigate = useNavigate();
     const { user } = useAuth();
     const { setNotifier } = useApp();
-    const { setKategori, setPartai, setGolongan, setKategoriID } = useMatch(); //
+    const { setKategori, setPartai, setGolongan, setKategoriID, setJadwalID } = useMatch(); //
 
     const getLatestSchedule = async () => {
         await getActiveSchedule({ eventID: user?.event_id, arena: user?.arena })
@@ -21,6 +21,7 @@ export default function Home() {
                     setGolongan(response.data.golongan);
                     setPartai(response.data.partai);
                     setKategoriID(response.data.kategori_id);
+                    setJadwalID(response.data.id);
 
                     const role = parseInt(user?.role_id);
                     let path = "dewan";
@@ -28,7 +29,7 @@ export default function Home() {
                         path = "nilai";
                     }
 
-                    navigate(`/${path}/${response.data.kategori_id}/${response.data.id}`);
+                    navigate(`/${path}`);
                 }
             })
             .catch((error) => setNotifier({ type: "error", description: error?.message }));
