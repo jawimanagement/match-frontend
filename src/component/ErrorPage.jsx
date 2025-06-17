@@ -5,7 +5,7 @@ import CardHeader from "./ui/cardHeader";
 export default function ErrorPage() {
     return (
         <Layout hasSider={false} className="!w-screen">
-            <Layout.Content className="!bg-white !w-screen !h-screen flex justify-center items-center !bg-[url(/main.svg)] !bg-no-repeat !bg-size-[500px] !bg-left">
+            <Layout.Content className="!bg-white !w-screen !h-screen flex justify-center items-center !bg-[url(/v2/main.svg)] !bg-no-repeat !bg-size-[500px] !bg-left">
                 <div className="p-4 flex justify-center">
                     <Card className="w-full !max-w-lg">
                         <CardHeader />

@@ -60,7 +60,7 @@ const AuthMiddleware = (params: RoutesProps): React.JSX.Element => {
                             <Headers />
                         </Layout.Header>
                     )}
-                    <Layout.Content className={`!bg-white !h-full !p-1 ${!userLocalStorage && "!bg-[url(/main.svg)] !bg-no-repeat !bg-size-[500px] !bg-left"}`}>
+                    <Layout.Content className={`!bg-white !h-full !p-1 ${!userLocalStorage && "!bg-[url(/v2/main.svg)] !bg-no-repeat !bg-size-[500px] !bg-left"}`}>
                         {userLocalStorage ? (
                             <>
                                 <WebSocketProvider>

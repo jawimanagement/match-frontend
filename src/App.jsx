@@ -35,7 +35,10 @@ function App() {
 
         <Route path="*" element={<NotFound />} />
       </>
-    )
+    ),
+    {
+      basename: '/v2'
+    }
   );
 
   return <RouterProvider router={router} />;
