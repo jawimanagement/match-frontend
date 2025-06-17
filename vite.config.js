@@ -20,5 +20,37 @@ export default defineConfig({
       '@/hooks': path.resolve(__dirname, 'src/hooks'),
       '@/models': path.resolve(__dirname, 'src/models'),
     }
+  },
+  build: {
+    build: {
+      minify: 'terser',
+      // Configure esbuild to keep console logs
+    },
+    target: "esnext",
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id) return;
+
+          try {
+            if (id.includes('node_modules')) {
+              return 'vendor';
+            }
+
+            if (id.includes('/src/pages/admin/')) return 'admin';
+            if (id.includes('/src/pages/dewan/')) return 'dewan';
+            if (id.includes('/src/pages/nilai/')) return 'nilai';
+            if (id.includes('/src/api/')) return 'api';
+            if (id.includes('/src/components/')) return 'components';
+            if (id.includes('/src/hooks/')) return 'hooks';
+            if (id.includes('/src/models/')) return 'models';
+            if (id.includes('/src/utils/')) return 'utils';
+            if (id.includes('/src/context/')) return 'context';
+          } catch (e) {
+            console.warn('manualChunks error for:', id, e);
+          }
+        }
+      }
+    }
   }
 })
