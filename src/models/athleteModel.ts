@@ -1,0 +1,27 @@
+import { Rule } from "antd/es/form"
+
+export type AthleteProps = {
+    id?: Rule[],
+    name?: Rule[],
+    kontingenId?: Rule[],
+    eventId?: Rule[],
+    genderId?: Rule[],
+    kelasId?: Rule[],
+    golonganId?: Rule[],
+    kategoriId?: Rule[],
+    status?: Rule[],
+}
+
+const saveAthlete: { [k in keyof AthleteProps]: Rule[] } = {
+    id: [{ required: false }],
+    name: [{ required: true, message: "Name cannot be empty" }],
+    kontingenId: [{ required: true, message: "Contingent should be selected" }],
+    genderId: [{ required: true, message: "Gender should be selected" }],
+    eventId: [{ required: true, message: "Event should be selected" }],
+    golonganId: [{ required: true, message: "Golongan should be selected" }],
+    kategoriId: [{ required: true, message: "Kategori should be selected" }],
+    kelasId: [{ required: false }],
+    status: [{ required: false }],
+}
+
+export default saveAthlete;

@@ -2,45 +2,38 @@ import { Button, Card, Form, Input } from "antd";
 import { useState } from "react";
 import { LeftOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
-import { dummyUserData } from "@/utils/globals";
 import { useAuth } from "@/hooks/authStore";
 import { useApp } from "@/hooks/appStore";
 import CardHeader from "@/component/ui/cardHeader";
 import { useAdmin } from "@/hooks/adminStore";
+import authActions from "@/api/action/admin/auth";
 
 function AdminLogin() {
     const [form] = Form.useForm();
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
-    // const setNotifier = useApp((state) => state.setNotifier);
     const setUser = useAuth((state) => state.setUser);
     const setIsAdmin = useAdmin((state) => state.setIsAdmin);
-    // const setSelectedMenu = useApp((state) => state.setSelectedMenu);
-    // const setBreadCrumbs = useApp((state) => state.setBreadCrumbs);
 
     const { setSelectedMenu, setBreadCrumbs, setNotifier } = useApp();
 
     const submitForm = async (/** @type {any} */ values) => {
         // Handle form submission
         setLoading(true);
-        // await loginAction(values)
-        //     .then(() => setNotifier({ type: "success", description: "Login success" }))
-        //     .catch((error) => setNotifier({ type: "error", description: error?.message }))
-        //     .finally(() => setLoading(false));
-        setTimeout(async () => {
-            try {
-                setUser(dummyUserData);
+        /** @type {{username : string, password : string}} */
+        const { username, password } = values;
+        await authActions.login({ username, password })
+            .then((response) => {
+                setNotifier({ type: "success", description: response.message });
+                const userData = { ...response.data.user, token: response.data.token };
+                setUser(userData);
                 setIsAdmin(true);
                 navigate('/admin/dashboard');
                 setSelectedMenu(["Dashboard"]);
                 setBreadCrumbs(["Dashboard"]);
-            } catch (error) {
-                console.error(error);
-            } finally {
-                setLoading(false)
-            }
-        }, 3000);
-
+            })
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+            .finally(() => setLoading(false));
     }
 
     return (

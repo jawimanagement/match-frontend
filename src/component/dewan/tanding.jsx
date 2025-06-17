@@ -11,6 +11,7 @@ import { tandingIDS } from "@/utils/kategori";
 
 export default function DewanTanding() {
     const [timer, setTimer] = useState({ minute: "00", second: "00" });
+    const [winner, setWinner] = useState(0);
     const timeoutRef = useRef(null);
     const [openModal, setOpenModal] = useState(false);
     /** @type {[Array<{value : number | null}> | null, (value : {value : number | null}[] | null) => void]} */
@@ -62,6 +63,7 @@ export default function DewanTanding() {
 
     const getScoreData = async () => {
         setTimer({ minute: "00", second: "00" });
+        setWinner(0);
         setIsLoading(true);
         await getJadwalTanding({ eventID: user?.event_id, arena: user?.arena })
             .then((response) => {
@@ -174,12 +176,18 @@ export default function DewanTanding() {
         return row;
     });
 
+    useEffect(() => { console.log({ winner }) }, [winner]);
+
     useEffect(() => {
         const jadwalMessage = webSocket.messages?.[socketHosts.jadwal];
         if (jadwalMessage) {
             if (jadwalMessage?.status === "ok") {
                 setScores(jadwalMessage?.data?.score?.score);
                 setFinalScore(jadwalMessage?.data?.score?.finalScore);
+                if (isNaN(jadwalMessage?.data?.winner) || jadwalMessage?.data?.winner !== null) {
+                    console.log({ w: jadwalMessage.data.winner });
+                    if (winner !== jadwalMessage?.data?.winner) setWinner(parseInt(jadwalMessage?.data?.winner));
+                }
             }
 
             if (jadwalMessage?.status === "error") {
@@ -259,12 +267,12 @@ export default function DewanTanding() {
                         </Typography.Text>
                     </div>
                     <div className="col-span-3 flex !flex-row !justify-center !items-center !space-x-6 !w-full">
-                        <div className="bg-blue-800 !justify-center !items-center !text-center !shadow-xl !inset-shadow-sm inset-shadow-black !p-3 !rounded-sm !min-w-[25%]">
-                            <Typography.Text className="!font-bold !text-6xl !text-white">{finalScore.dewan.blue + finalScore.judge.blue}</Typography.Text>
+                        <div className={`!justify-center !items-center !text-center !shadow-xl ${winner === 2 ? "!inset-shadow-sm inset-shadow-black bg-blue-800" : "border-2 border-blue-500"} !p-3 !rounded-sm !min-w-[25%]`}>
+                            <Typography.Text className={`!font-bold !text-6xl ${winner === 2 && "!text-white"}`}>{finalScore.dewan.blue + finalScore.judge.blue}</Typography.Text>
                         </div>
                         <Typography.Text className="!font-bold !text-5xl">{timer.minute.padStart(2, "0")} : {timer.second.padStart(2, "0")}</Typography.Text>
-                        <div className="bg-red-800 !justify-center !items-center !text-center !shadow-xl !inset-shadow-sm inset-shadow-black !p-3 !rounded-sm !min-w-[25%]">
-                            <Typography.Text className="!font-bold !text-6xl !text-white">{finalScore.dewan.red + finalScore.judge.red}</Typography.Text>
+                        <div className={`!justify-center !items-center !text-center !shadow-xl ${winner === 1 ? "!inset-shadow-sm inset-shadow-black bg-red-800" : "border-2 border-red-500"} !p-3 !rounded-sm !min-w-[25%]`}>
+                            <Typography.Text className={`!font-bold !text-6xl ${winner === 1 && "!text-white"}`}>{finalScore.dewan.red + finalScore.judge.red}</Typography.Text>
                         </div>
                     </div>
                     <div className="flex col-span-2 !flex-col !space-y-0 text-end">

@@ -11,6 +11,7 @@
         "@/utils/*" : ["./src/utils/*"],
         "@/component/*" : ["./src/component/*"],
         "@/hooks/*" : ["./src/hooks/*"],
+        "@/models/*" : ["./src/models/*"],
       }
     },
     "include": ["src"],

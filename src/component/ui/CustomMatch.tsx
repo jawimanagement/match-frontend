@@ -26,9 +26,11 @@ export const CustomMatch = ({ match }: MatchComponentProps) => {
                         </>
                     ))}
                 </div>
-                <div className="flex justify-center items-center">
-                    <span className="font-bold text-xs uppercase text-red-500">Partai {match.tournamentRoundText}</span>
-                </div>
+                {match.tournamentRoundText && (
+                    <div className="flex justify-center items-center">
+                        <span className="font-bold text-xs uppercase text-red-500">Partai {match.tournamentRoundText}</span>
+                    </div>
+                )}
             </div>
         </>
     );

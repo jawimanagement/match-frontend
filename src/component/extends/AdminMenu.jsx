@@ -1,9 +1,9 @@
 import { Menu } from "antd";
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 // import { getMenuPathByUrl } from "@/helper/global-helper";
 import { useApp } from "@/hooks/appStore";
-import { adminMenu } from "@/utils/globals";
+import { adminMenu, getPathByTitle } from "@/utils/globals";
 
 function AdminMenu() {
     const { setSelectedMenu, selectedMenu, setBreadCrumbs, menuMode } = useApp();
@@ -15,9 +15,11 @@ function AdminMenu() {
     const handleMenuClick = async (/** @type {{ key: string; }} */ e) => {
         return new Promise((resolve) => {
             const itemPath = e.key.split('.');
-            console.log({ key: e.key, itemPath: itemPath });
+            const p = getPathByTitle(e.key);
+            console.log({ key: e.key, itemPath: itemPath, p });
             setSelectedMenu(itemPath);
             setBreadCrumbs(itemPath);
+            navigate(`/admin/${p}`);
             resolve(true);
         });
     };
@@ -69,6 +71,20 @@ function AdminMenu() {
         });
     }
 
+    const renderMenuData = useCallback((data, parentPath = "") => {
+        return Array.from(data).map(item => {
+            const hasChildren = item.children && item.children.length > 0;
+            const itemPath = parentPath ? `${parentPath}.${item.title}` : item.title;
+
+            return {
+                key: itemPath,
+                label: item.title,
+                icon: item?.icon ?? null,
+                children: hasChildren ? renderMenuData(item.children, itemPath) : undefined,
+            }
+        });
+    }, []);
+
     return (
         <Menu
             mode={menuMode}
@@ -78,9 +94,8 @@ function AdminMenu() {
             onClick={handleMenuClick}
             onOpenChange={handleOpenChange}
             theme="dark"
-        >
-            {adminMenu.length > 0 && renderMenuItems(adminMenu)}
-        </Menu>
+            items={renderMenuData(adminMenu)}
+        />
     );
 }
 

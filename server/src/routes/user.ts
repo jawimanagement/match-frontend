@@ -4,7 +4,8 @@ import userControllers from "../controllers/user.controller";
 
 const userRoutes = Router();
 
-userRoutes.use(middleware.veryfyToken);
-userRoutes.get('/user/all', userControllers.getAllUsers);
+userRoutes.use(middleware.verifyToken);
+userRoutes.get('/user/all', userControllers.getAllUsers)
+// .use(middleware.veryfyToken);
 
 export default userRoutes;

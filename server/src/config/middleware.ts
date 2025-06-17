@@ -1,15 +1,16 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import userRepository from '../repositories/userRepository';
 import { sendError } from '../utils/response';
+import authRepository from '../repositories/authRepository';
+import { ENV } from './env';
 
-const secret = process.env.JWT_SECRET || 'your-default-secret-key';
+const secret = ENV.JWT_SECRET;
 
 interface AuthenticatedRequest extends Request {
     user?: any;
 }
 
-const veryfyToken = async (
+const verifyToken = async (
     req: AuthenticatedRequest,
     res: Response,
     next: NextFunction
@@ -20,31 +21,30 @@ const veryfyToken = async (
         const token = authHeader.split(' ')[1];
 
         try {
-            const decoded: any = jwt.verify(token, secret);
+            const decoded: any = jwt.verify(token, secret as string);
 
             // Find user in DB using decoded.id
-            const user = await userRepository.findByID(decoded.id);
-            if (!user) {
-                res.status(404).json({ message: 'User not found' });
-                return;
-            }
+            const user = await authRepository.findByTokenAndID(token, decoded.id);
 
             req.user = user; // Attach user data to request
             next();
         } catch (err: unknown) {
             if (err instanceof Error) {
                 sendError(res, err.message, 403);
+                return
             }
 
             sendError(res, "Forbidden: unknown user", 403);
+            return;
         }
     } else {
         sendError(res, 'Unauthorized: No token provided', 401);
+        return;
     }
 };
 
 const generateToken = (id: string, email: string) => {
-    const token = jwt.sign({ id, email }, secret, {
+    const token = jwt.sign({ id, email }, secret as string, {
         expiresIn: `${24 * 3}h`
     });
 
@@ -52,7 +52,7 @@ const generateToken = (id: string, email: string) => {
 }
 
 const middleware = {
-    veryfyToken,
+    verifyToken,
     generateToken,
 }
 

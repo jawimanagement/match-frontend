@@ -47,6 +47,8 @@ interface UseAppProps {
     breadCrumbs: string[];
     setBreadCrumbs: (breadCrumbs: string[]) => void;
     resetApp: () => void;
+    selectedTabKeys: { [key: number]: string } | null,
+    setSelectedTabKeys: (value: { [key: number]: string } | null) => void;
 }
 
 type CustomPersistOptions = PersistOptions<UseAppProps> & {
@@ -78,6 +80,8 @@ export const useApp = create(
                 breadCrumbs: [],
                 setBreadCrumbs: (breadCrumbs: string[]) => set({ breadCrumbs: breadCrumbs }),
                 resetApp: () => set({ isLoading: false, selectedMenu: [], sideBarCollapse: false, drawerOpen: false, menuMode: "vertical", breadCrumbs: [], showAlert: null, showToast: null }),
+                selectedTabKeys: null,
+                setSelectedTabKeys: (value: { [key: number]: string } | null) => set({ selectedTabKeys: value }),
             });
         },
         {

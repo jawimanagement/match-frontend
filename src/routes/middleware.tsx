@@ -1,22 +1,19 @@
-import { Link, Navigate, Outlet } from "react-router-dom";
+import { Link, Navigate, Outlet, useNavigate } from "react-router-dom";
 import { RoutesProps } from "./allRoutes";
-import { Button, Layout } from "antd";
+import { Avatar, Badge, Button, Dropdown, Empty, Layout, Modal } from "antd";
 import React from "react";
 import Headers from "@/component/extends/header";
 import { useApp } from "@/hooks/appStore";
 import { useAuth } from "@/hooks/authStore";
 import { FullscreenProvider } from "@/context/FullScreenContext";
-import { MenuUnfoldOutlined, PoweroffOutlined } from "@ant-design/icons";
+import { BellFilled, MenuUnfoldOutlined, PoweroffOutlined, UserSwitchOutlined } from "@ant-design/icons";
 import AdminSidebar from "@/component/extends/AdminSidebar";
 import { WebSocketProvider } from "@/context/SocketContext";
+import authActions from "@/api/action/admin/auth";
 
 const AuthMiddleware = (params: RoutesProps): React.JSX.Element => {
     const userLocalStorage = useAuth((state) => state.user);
     const initLocalStorage = useApp((state) => state.apiURL);
-    const setSidebarCollapse = useApp((state) => state.setSidebarCollapse);
-    const setDrawerOpen = useApp((state) => state.setDrawerOpen);
-    const sidebarCollapse = useApp((state) => state.sideBarCollapse);
-    const drawerOpen = useApp((state) => state.drawerOpen);
 
     const { Header, Content, Footer } = Layout;
 
@@ -84,6 +81,11 @@ const AuthMiddleware = (params: RoutesProps): React.JSX.Element => {
     }
 
     const AdminScreen = () => {
+        const setSidebarCollapse = useApp((state) => state.setSidebarCollapse);
+        const setDrawerOpen = useApp((state) => state.setDrawerOpen);
+        const sidebarCollapse = useApp((state) => state.sideBarCollapse);
+        const drawerOpen = useApp((state) => state.drawerOpen);
+
         const handleSidebar = () => {
             setSidebarCollapse(sidebarCollapse === true ? false : true);
         }
@@ -91,6 +93,49 @@ const AuthMiddleware = (params: RoutesProps): React.JSX.Element => {
         const handleDrawer = () => {
             setDrawerOpen(drawerOpen === true ? false : true)
         }
+
+        const user = useAuth(s => s.user);
+        const setNotifier = useApp(s => s.setNotifier);
+        const deleteUser = useAuth(s => s.deleteUser);
+        const navigate = useNavigate();
+
+        const logout = async () => {
+            if (user?.id) {
+                await authActions.logout(user?.id)
+                    .then((response) => {
+                        setNotifier({ type: "success", description: response.message });
+                        deleteUser();
+                        navigate("/admin/login");
+                    })
+                    .catch((error) => setNotifier({ type: "error", description: error?.message }));
+            } else {
+                setNotifier({ type: "error", "description": "User not found" });
+            }
+        }
+
+        const handleLogout = () => {
+            Modal.confirm({
+                title: "Are you sure?",
+                content: "You're about to leaving our sites",
+                centered: true,
+                onOk: () => logout(),
+            });
+        }
+
+        const asize = 35;
+
+        const userMenu = {
+            items: [
+                // {
+                //     key: 'profile',
+                //     label: <div className="flex flex-row justify-between font-semibold !space-x-3" onClick={handleClickProfile}><UserOutlined /><span>{" "} Profile</span></div>,
+                // },
+                {
+                    key: 'logout',
+                    label: <div className="flex flex-row justify-between font-semibold text-red-500 !space-x-3" onClick={handleLogout}><PoweroffOutlined /><span>{" "} Logout</span></div>,
+                },
+            ],
+        };
 
         return (
             <Layout
@@ -110,7 +155,44 @@ const AuthMiddleware = (params: RoutesProps): React.JSX.Element => {
                                 size={32}
                                 onClick={handleDrawer}
                             />
-                            <PoweroffOutlined className="!text-xl md:!text-2xl !cursor-pointer" />
+                            <div className="flex flex-row justify-center items-center !space-x-2">
+                                <Dropdown
+                                    trigger={["click"]}
+                                    placement="bottomRight"
+                                    className="!cursor-pointer"
+                                    popupRender={() => (
+                                        <div className="bg-white shadow-md border border-gray-200 p-2 rounded-md w-72">
+                                            <Empty />
+                                        </div>
+                                    )}
+                                >
+                                    <Avatar
+                                        size={{ xs: asize, sm: asize, md: asize, lg: asize, xl: asize, xxl: asize }}
+                                        shape="circle"
+                                    >
+                                        <BellFilled className="!text-lg !cursor-pointer" />
+                                    </Avatar>
+                                </Dropdown>
+                                {/* <span className="!absolute !top-0 !right-0">
+                                        <Badge status="error" />
+                                    </span> */}
+                                {/* <div className="relative">
+                                </div> */}
+
+                                <Dropdown
+                                    trigger={["click"]}
+                                    placement="bottomRight"
+                                    menu={userMenu}
+                                    className="!cursor-pointer"
+                                >
+                                    <Avatar
+                                        size={{ xs: asize, sm: asize, md: asize, lg: asize, xl: asize, xxl: asize }}
+                                        shape="circle"
+                                    >
+                                        <UserSwitchOutlined className="!text-lg !cursor-pointer" />
+                                    </Avatar>
+                                </Dropdown>
+                            </div>
                         </div>
                     </Header>
                     <Content className={`!h-full !w-full`}>

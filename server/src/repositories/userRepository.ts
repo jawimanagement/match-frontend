@@ -1,7 +1,6 @@
 import { User } from "../domain/User";
 import jawiDB from "../services/knexJawiDB";
 
-
 const userRepository = {
     async save(user: User): Promise<void> {
         await jawiDB('user').insert({

@@ -19,7 +19,7 @@ export const sendResponse = <T>(
 export const sendError = (
     res: Response,
     error: string,
-    statusCode = 500
+    statusCode = 400
 ) => {
     res.status(statusCode).json({
         success: false,

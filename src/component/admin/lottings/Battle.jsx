@@ -18,9 +18,9 @@ export default function LottingBattle() {
             id: 1,
             name: "Round 1",
             nextMatchId: 5,
-            tournamentRoundText: "1",
+            // tournamentRoundText: "1",
             state: "DONE",
-            participants: [createParticipant(true), createParticipant(false)],
+            participants: [createParticipant(true)],
         },
         {
             id: 2,
@@ -28,7 +28,7 @@ export default function LottingBattle() {
             nextMatchId: 5,
             tournamentRoundText: "2",
             state: "DONE",
-            participants: [createParticipant(true)],
+            participants: [createParticipant(true), createParticipant(false)],
         },
         {
             id: 11,

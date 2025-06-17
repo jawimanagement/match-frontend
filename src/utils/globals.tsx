@@ -1,28 +1,5 @@
-import { ControlOutlined, DatabaseOutlined, HomeOutlined } from "@ant-design/icons";
+import { BarChartOutlined, ControlOutlined, DatabaseOutlined, HomeOutlined, PieChartOutlined, ScheduleOutlined } from "@ant-design/icons";
 import { ReactNode } from "react";
-
-export const dummyUserData = {
-    "id": "cf76a5bb-ee73-11ed-b78a-fa163e1554d0",
-    "name": "Teguh Wicaksono, S.Pd., M.Pd.,",
-    "nia": null,
-    "username": "099921213132",
-    "role_id": "4",
-    "phone_country_code": "d6857d6f-77a3-43ac-9b68-92b6fa088b46",
-    "phone": null,
-    "email": "teguh.w@komdigi.go.id",
-    "pass_change": "0",
-    "updated_at": null,
-    "created_at": "2023-05-09 21:14:28",
-    "created_by": null,
-    "updated_by": null,
-    "status": "1",
-    "inc": "2",
-    "event_id": "243618ea-7165-46e7-baba-ad6c2043d096",
-    "eventName": "Palestina Merdeka CUP III",
-    "arena": "1",
-    "user_login_id": "af0de836-81f7-4bb3-8cae-b2975f7359cf",
-    "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpZCI6ImNmNzZhNWJiLWVlNzMtMTFlZC1iNzhhLWZhMTYzZTE1NTRkMCIsImlhdCI6MTc0Mzg4NTE5MCwiZXhwIjoxNzQzOTcxNTkwfQ.F6Ra3W_WtohrLiC5Kc-IqnT19DzZb1mifUVREHneObw",
-};
 
 export const findMostDominatedValue = (verificationResult: { value: number | null }[]): number | null => {
     const counts = { 0: 0, 1: 0, 2: 0 };
@@ -76,11 +53,13 @@ export const adminMenu: AdminMenuProps[] = [
     { path: "dashboard", title: "Dashboard", icon: <HomeOutlined /> },
     { path: "data", title: "Data", icon: <DatabaseOutlined /> },
     { path: "lotting", title: "Lotting", icon: <ControlOutlined />, disabled: false },
+    { path: "schedule", title: "Schedules", icon: <ScheduleOutlined />, disabled: false },
+    { path: "mvp", title: "MVP", icon: <BarChartOutlined />, disabled: false },
+    { path: "winner", title: "Winner", icon: <PieChartOutlined />, disabled: false },
 ].map(item => ({
     ...item,
     disabled: item.disabled ?? false,
 }));
-
 
 export const truncateText = (text: string, maxLength: number = 20) => {
     return text.length > maxLength ? text.substring(0, maxLength) + "..." : text;
@@ -94,3 +73,34 @@ export const truncateText = (text: string, maxLength: number = 20) => {
  * @returns {string} A string consisting of random lowercase letters.
  */
 export const randomLetter = (length = 8) => Array.from({ length: length }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');
+
+export const getPathByTitle = (title: string) => {
+    const s = adminMenu.filter(item => item.title === title);
+
+    if (s.length > 0) {
+        return s[0].path;
+    }
+}
+
+export const ucFirst = (param: string) => {
+    return String(param).replace(/\b\w/g, char => char.toUpperCase());
+}
+
+export const convertISODate = (isoDate: string) => {
+    const date = new Date(isoDate);
+
+    const options: Intl.DateTimeFormatOptions = {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+        timeZone: 'UTC'
+    };
+
+    const formatted = new Intl.DateTimeFormat('en-GB', options).format(date);
+
+    return formatted;
+}

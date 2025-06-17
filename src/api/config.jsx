@@ -1,10 +1,21 @@
 import { useApp } from "@/hooks/appStore";
-import { useAuth } from "@/hooks/authStore";
 import axios from "axios";
 
+/**
+ * Asynchronously retrieves the current API URL from the application state.
+ *
+ * @returns {Promise<string>} A promise that resolves to the API URL.
+ */
+const getApiURL = async () => {
+    return new Promise((resolve) => {
+        const { apiURL } = useApp.getState();
+        resolve(apiURL);
+    });
+}
+
 export const axiosInit = async () => {
-    const { apiURL } = useApp.getState();
     // const { authToken } = useAuth.getState();
+    const apiURL = await getApiURL();
     const init = axios.create({
         baseURL: `http://${apiURL}/api/`,
         validateStatus: (status) => {

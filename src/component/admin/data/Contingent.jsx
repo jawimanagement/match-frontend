@@ -1,5 +1,202 @@
+import eventActions from "@/api/action/admin/event";
+import kontingenAction from "@/api/action/admin/kontingen";
+import DataTable from "@/component/ui/DataTable";
+import { useApp } from "@/hooks/appStore";
+import formValidator from "@/models/utils";
+import { ucFirst } from "@/utils/globals";
+import { DeleteFilled, EditFilled } from "@ant-design/icons";
+import { Button, Form, Input, Modal, Select, Space, Switch, Tag } from "antd";
+import React, { useRef } from "react";
+
 export default function Contingent() {
+    const [modalOpen, setModalOpen] = React.useState(false);
+    const [events, setEvents] = React.useState([]);
+    const [loading, setLoading] = React.useState({});
+    const { setNotifier } = useApp();
+
+    const handleEditButton = (data) => {
+        console.log({ data });
+        form.setFieldsValue({
+            id: data.id,
+            name: data.name,
+            status: data.status === 1 ? true : false,
+            eventId: data.event_id,
+        });
+        setModalOpen(true);
+    }
+
+    const handleDeleteData = async (/** @type {string} */ id) => {
+        console.log({ id });
+        await kontingenAction.remove(id)
+            .then((response) => {
+                setNotifier({ type: "success", description: response.message });
+                tableRef.current?.reload();
+            })
+            .catch((error) => setNotifier({ type: "error", description: error?.message }));
+    }
+
+    const tableRef = useRef(null);
+    const columns = [
+        {
+            title: 'Name',
+            dataIndex: 'name',
+            sorter: () => { },
+            searchable: true,
+            alias: 'event_kontingen.name',
+        },
+        {
+            title: 'Event',
+            dataIndex: 'event_name',
+            sorter: () => { },
+            searchable: true,
+            alias: "events.name",
+        },
+        {
+            title: 'Status',
+            dataIndex: 'status',
+            searchable: false,
+            render: value => <Tag color={value === 0 ? "volcano" : "green"}>{value === 0 ? "Disk" : "Active"}</Tag>,
+            width: 100,
+        },
+        {
+            title: 'Athletes',
+            dataIndex: 'athlete_count',
+            searchable: false,
+            width: 100,
+        },
+        {
+            title: "Action",
+            key: "action",
+            fixed: "right", //
+            render: (_, data) => (
+                <>
+                    <Space size={"large"} className="!justify-center">
+                        {/* <EyeFilled style={{ fontSize: 18 }} className="!text-green-600/70 !cursor-pointer" /> */}
+                        <EditFilled style={{ fontSize: 18 }} onClick={() => handleEditButton(data)} className="!text-blue-600 !cursor-pointer" />
+                        <DeleteFilled
+                            onClick={() => {
+                                Modal.confirm({
+                                    title: "WARNING",
+                                    content: "Anda yakin ingin menghapus data ini?",
+                                    centered: true,
+                                    onOk: () => handleDeleteData(data.id),
+                                    footer: (_, { OkBtn, CancelBtn }) => (
+                                        <>
+                                            <CancelBtn />
+                                            <OkBtn />
+                                        </>
+                                    )
+                                })
+                            }}
+                            style={{ fontSize: 18 }}
+                            className="!text-red-600 !cursor-pointer"
+                        />
+                    </Space>
+                </>
+            ),
+            width: 100,
+        }
+    ];
+
+    const [form] = Form.useForm();
+
+    const handleSubmitModal = () => form.submit();
+
+    const handleCancelModal = () => {
+        setModalOpen(false);
+        form.resetFields();
+    }
+
+    const submitForm = async (data) => {
+        data.status = data.status === true ? 1 : 0;
+        data.name = ucFirst(data.name);
+        const { id, name, status, eventId } = data;
+        setLoading((prev) => ({ ...prev, [0]: true }));
+        await kontingenAction.save({ id, name, status, eventId })
+            .then((response) => {
+                setNotifier({ type: "success", description: response.message });
+                handleCancelModal();
+                tableRef.current?.reload();
+            })
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+            .finally(() => setLoading((prev) => ({ ...prev, [0]: false })));
+
+    }
+
+    const getAllEvent = async () => {
+        setLoading((prev) => ({ ...prev, [1]: true }));
+        await eventActions.all()
+            .then((response) => {
+                setEvents(Array.from(response.data).map(item => ({
+                    label: item.name,
+                    value: item.id,
+                })));
+            })
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+            .finally(() => setLoading((prev) => ({ ...prev, [1]: false })));
+    }
+
+    React.useEffect(() => {
+        getAllEvent();
+    }, []);
+
     return (
-        <div></div>
+        <>
+            <Modal
+                title="Add / Edit Contingent"
+                open={modalOpen}
+                onOk={handleSubmitModal}
+                onCancel={handleCancelModal}
+                closeIcon={null}
+                maskClosable={false}
+                loading={loading?.[0] ?? false}
+            >
+                <Form
+                    form={form}
+                    name="saveKontingen"
+                    labelCol={{ span: 8 }}
+                    autoComplete="off"
+                    labelAlign="left"
+                    onFinish={submitForm}
+                    labelWrap={true}
+                    className="!space-y-2"
+                    initialValues={{ status: true }}
+                >
+                    <Form.Item
+                        name={"id"}
+                        className="!hidden"
+                        rules={formValidator.saveKontingen.id}
+                    >
+                        <Input />
+                    </Form.Item>
+
+                    <Form.Item
+                        name={"name"}
+                        rules={formValidator.saveKontingen.name}
+                        label="Name"
+                    >
+                        <Input placeholder="Contingent Name" className="!capitalize" />
+                    </Form.Item>
+
+                    <Form.Item
+                        name={"eventId"}
+                        rules={formValidator.saveKontingen.eventId}
+                        label="Event"
+                    >
+                        <Select options={events} allowClear placeholder={"Select Event"} />
+                    </Form.Item>
+
+                    <Form.Item
+                        name={"status"}
+                        rules={formValidator.saveKontingen.status}
+                        label="Active"
+                        labelCol={{ span: 8 }}
+                    >
+                        <Switch />
+                    </Form.Item>
+                </Form>
+            </Modal>
+            <DataTable addNewDataButton={<Button variant="solid" color="volcano" onClick={() => setModalOpen(true)}>Add data</Button>} showNumbering columns={columns} ref={tableRef} apiPath="/event/kontingen/list" />
+        </>
     )
 }

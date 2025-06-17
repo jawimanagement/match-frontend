@@ -1,22 +1,31 @@
+import React from "react";
 import CardHeader from "@/component/ui/cardHeader";
 import { useApp } from "@/hooks/appStore";
 import { Button, Card, Form, Input } from "antd";
-import React from "react";
 import { useNavigate } from "react-router-dom";
 
 function InitApp() {
     const [form] = Form.useForm();
     const navigate = useNavigate();
-    const apiURL = useApp((state) => state.apiURL);
+    const urlApi = useApp((state) => state.apiURL);
     const setApiURL = useApp((state) => state.setApiURL);
 
     const submitForm = async (/** @type {{ apiURL: any; }} */ values) => {
+        /**
+         * Asynchronously sets the API URL state and resolves when done.
+         *
+         * @returns {Promise<boolean>} A promise that resolves to true after setting the API URL.
+         */
         const setURL = async () => {
-            const { apiURL } = values;
-            setApiURL(apiURL);
+            return new Promise((resolve) => {
+                const { apiURL } = values;
+                console.log({ apiURL });
+                setApiURL(apiURL);
+                resolve(true);
+            })
         }
-        await setURL()
-            .then(() => navigate('/'));
+
+        setURL().then(() => navigate('/login', { replace: true }));
     }
 
     return (
@@ -26,7 +35,7 @@ function InitApp() {
                 <Form
                     name="apiURLForm"
                     autoComplete="off"
-                    initialValues={{ apiURL: apiURL }}
+                    initialValues={{ apiURL: urlApi }}
                     onFinish={submitForm}
                     form={form}
                 >

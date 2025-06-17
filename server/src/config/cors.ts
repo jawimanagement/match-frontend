@@ -1,9 +1,9 @@
 import { CorsOptions } from 'cors';
-import { ENV } from './env';
+// import { ENV } from './env';
 
 export const corsOptions: CorsOptions = {
-    origin: [`${ENV.BASE_URL}:${ENV.PORT}`], // Update as needed
+    origin: "*", // Update as needed
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    credentials: true,
-    allowedHeaders: ["Authorization"],
+    credentials: false,
+    allowedHeaders: ["Authorization", "Content-Type"],
 };

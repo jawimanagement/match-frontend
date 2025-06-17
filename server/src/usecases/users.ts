@@ -1,6 +1,5 @@
 import jawiDB from "../services/knexJawiDB";
 
-
 export const getAllUser = async () => {
     const data = await jawiDB("user")
         .select("id", "name", "username", "created_by", "role_id")

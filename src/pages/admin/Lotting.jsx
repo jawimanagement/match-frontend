@@ -1,32 +1,41 @@
 import LottingBattle from "@/component/admin/lottings/Battle";
 import LottingPool from "@/component/admin/lottings/Pool";
 import AdminContainer from "@/component/extends/AdminContainer";
+import { useApp } from "@/hooks/appStore";
 import { Card } from "antd";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function Lotting() {
-    const [activeTab, setActiveTab] = useState("battle");
-
-    const handleTabChange = key => setActiveTab(key);
+    const selectedTabKeyIndex = 1;
+    const { selectedTabKeys, setSelectedTabKeys } = useApp();
+    /** @param {string} key */
+    const handleTabChange = key => setSelectedTabKeys({ ...selectedTabKeys, [selectedTabKeyIndex]: key });
 
     const tabList = [
         { label: "Battle", key: "battle" },
         { label: "Pool", key: "pool" },
     ];
 
-    const tabKeys = {
+    const tabContents = {
         "battle": <LottingBattle />,
         "pool": <LottingPool />,
     };
+
+
+    useEffect(() => {
+        if (!selectedTabKeys || !selectedTabKeys?.[selectedTabKeyIndex]) {
+            setSelectedTabKeys({ ...selectedTabKeys, [selectedTabKeyIndex]: tabList[0].key }); //
+        }
+    }, []);
 
     return (
         <AdminContainer>
             <Card
                 tabList={tabList}
                 onTabChange={handleTabChange}
-                activeTabKey={activeTab}
+                activeTabKey={selectedTabKeys?.[selectedTabKeyIndex] ?? tabList[0].key}
             >
-                {tabKeys[activeTab]}
+                {tabContents[selectedTabKeys?.[selectedTabKeyIndex]] ?? tabList[0].key}
             </Card>
         </AdminContainer>
     )

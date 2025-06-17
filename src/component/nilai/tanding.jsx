@@ -8,13 +8,11 @@ import { getScoreTanding } from "@/api/action/nilai";
 import { useAuth } from "@/hooks/authStore";
 import { useMatch } from "@/hooks/matchStore";
 import { socketHosts, useWebSocket } from "@/context/SocketContext";
-import { gandaSoloIDS, tandingIDS, tunggalReguIDS } from "@/utils/kategori";
-import { useNavigate } from "react-router-dom";
+import { tandingIDS } from "@/utils/kategori";
 
 // @ts-ignore
 const NilaiTanding = forwardRef(({ props }, /** @type {React.ForwardedRef<unknown>} */ ref) => {
     document.title = "Nilai Tanding";
-    const redirect = useNavigate();
 
     const { isLoading, setIsLoading, setNotifier } = useApp();
     const [openModal, setOpenModal] = useState(false);
@@ -37,6 +35,7 @@ const NilaiTanding = forwardRef(({ props }, /** @type {React.ForwardedRef<unknow
     const { setKategori, setGolongan, setPartai, jadwalID, setJadwalID, kategoriID, setKategoriID } = useMatch();
     /** @type {[{score : number, corner : "red" | "blue"} | null, (value : {score : number, corner : "red" | "blue"} | null) => void]} */
     const [newScore, setNewScore] = useState(null); // need to fix this
+    const [winner, setWinner] = useState(0);
 
     const [score, setScore] = useState({
         red: 0,
@@ -242,6 +241,10 @@ const NilaiTanding = forwardRef(({ props }, /** @type {React.ForwardedRef<unknow
                             }
                         }
                     })
+                }
+
+                if (isNaN(jadwalMessage?.data?.winner) || jadwalMessage?.data?.winner !== null) {
+                    if (winner !== jadwalMessage?.data?.winner) setWinner(parseInt(jadwalMessage?.data?.winner));
                 }
             }
 
@@ -453,8 +456,8 @@ const NilaiTanding = forwardRef(({ props }, /** @type {React.ForwardedRef<unknow
                                 </div>
                             </div>
                             <div className="grid grid-cols-9 gap-1">
-                                <div className="flex col-span-4 bg-blueCorner justify-center items-center !shadow-xl !inset-shadow-sm inset-shadow-black py-8">
-                                    <Typography.Title className="!text-[1900%] !text-shadow-lg/20 !text-white !font-bold !my-0 !mb-9">{score.blue}</Typography.Title>
+                                <div className={`flex col-span-4 justify-center items-center !shadow-xl ${winner === 2 ? "!inset-shadow-sm inset-shadow-black bg-blueCorner" : "border-2 border-blue-500"} py-8`}>
+                                    <Typography.Title className={`!text-[1900%] !text-shadow-lg/20 ${winner === 2 && "!text-white"} !font-bold !my-0 !mb-9`}>{score.blue}</Typography.Title>
                                 </div>
                                 <div className="flex flex-col space-y-9">
                                     {Array.from({ length: 3 }, (_, i) => (
@@ -467,8 +470,8 @@ const NilaiTanding = forwardRef(({ props }, /** @type {React.ForwardedRef<unknow
                                         </React.Fragment>
                                     ))}
                                 </div>
-                                <div className="flex col-span-4 bg-redCorner justify-center items-center !shadow-xl !inset-shadow-sm inset-shadow-black py-8">
-                                    <Typography.Title className="!text-[1900%] !font-bold !text-shadow-lg/20 !text-white !my-0 !mb-9">{score.red}</Typography.Title>
+                                <div className={`flex col-span-4 justify-center items-center !shadow-xl ${winner === 1 ? "!inset-shadow-sm inset-shadow-black bg-redCorner" : "border-2 border-red-500"} py-8`}>
+                                    <Typography.Title className={`!text-[1900%] !font-bold !text-shadow-lg/20 ${winner === 1 && "!text-white"} !my-0 !mb-9`}>{score.red}</Typography.Title>
                                 </div>
                             </div>
                             <div className="grid grid-cols-8 gap-1">
