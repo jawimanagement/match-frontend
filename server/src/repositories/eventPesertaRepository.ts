@@ -21,12 +21,20 @@ const eventPesertaRepository = {
             .innerJoin("peserta", "event_peserta.peserta_id", "peserta.id")
             .innerJoin("gender", "peserta.gender_id", "gender.id")
             .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
+            .innerJoin("event_detail", "event_detail.id", "event_peserta.event_detail_id")
+            .innerJoin("kategori", "kategori.id", "event_detail.kategori_id")
+            .innerJoin("golongan", "golongan.id", "event_detail.golongan_id")
+            .leftJoin("kelas_tdg", "kelas_tdg.id", "event_detail.kelas_id")
             .select(
                 "event_peserta.id",
                 "peserta.name",
                 "event_peserta.status",
                 "gender.alias as gender",
                 "event_kontingen.name as kontingen",
+                "kategori.name as kategori",
+                "golongan.name as golongan",
+                "kelas_tdg.name as kelas",
+                jawiDB.raw(`(CASE WHEN (SELECT COUNT(ep.id) FROM event_peserta ep WHERE ep.group_id = event_peserta.group_id LIMIT 1) < kategori.min_athlete THEN 0 WHEN (SELECT COUNT(ep.id) FROM event_peserta ep WHERE ep.group_id = event_peserta.group_id LIMIT 1) > kategori.max_athlete THEN 2 ELSE 1 END) as group_count`)
             )
 
         const applySearchFilter = (builder: any) => {
@@ -64,7 +72,9 @@ const eventPesertaRepository = {
         const countQuery = jawiDB("event_peserta").count({ total: "*" })
             .innerJoin("peserta", "event_peserta.peserta_id", "peserta.id")
             .innerJoin("gender", "peserta.gender_id", "gender.id")
-            .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id");
+            .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
+            .innerJoin("event_detail", "event_detail.id", "event_peserta.event_detail_id")
+            .innerJoin("kategori", "kategori.id", "event_detail.kategori_id");
         countQuery.where((builder) => applySearchFilter(builder));
 
         // Apply same filters to main query
@@ -110,60 +120,148 @@ const eventPesertaRepository = {
 
     async save(params: savePesertaParams) {
         let eventDetailID;
+        try {
+            await jawiDB.transaction(async (trx) => {
+                const eventDetailData = await trx("event_detail")
+                    .select("id")
+                    .where({ "kategori_id": params.kategoriId, "golongan_id": params.golonganId, "gender_id": params.genderId, "event_id": params.eventId, "kelas_id": params?.kelasId ?? null })
+                    .first();
 
-        const eventDetailData = await jawiDB("event_detail")
-            .select("id")
-            .where({ "kategori_id": params.kategoriId, "golongan_id": params.golonganId, "gender_id": params.genderId, "event_id": params.eventId, "kelas_id": params?.kelasId ?? null })
-            .first();
+                if (eventDetailData) {
+                    eventDetailID = eventDetailData.id;
+                } else {
+                    eventDetailID = randomUUID();
+                    await trx("event_detail").insert({ "kategori_id": params.kategoriId, "golongan_id": params.golonganId, "gender_id": params.genderId, "event_id": params.eventId, "kelas_id": params?.kelasId ?? null, "id": eventDetailID });
+                }
 
-        if (eventDetailData) {
-            eventDetailID = eventDetailData.id;
-        } else {
-            eventDetailID = randomUUID();
-            await jawiDB("event_detail").insert({ "kategori_id": params.kategoriId, "golongan_id": params.golonganId, "gender_id": params.genderId, "event_id": params.eventId, "kelas_id": params?.kelasId ?? null, "id": eventDetailID });
-        }
+                if (params.id && params.pesertaId) {
+                    await trx("peserta").where({ "id": params.pesertaId })
+                        .update({
+                            "name": params.name,
+                            "gender_id": params.genderId,
+                        });
 
-        if (params.id && params.pesertaId) {
-            await jawiDB("peserta").where({ "id": params.pesertaId })
-                .update({
-                    "name": params.name,
-                    "gender_id": params.genderId,
-                });
+                    await trx("event_peserta")
+                        .where({ id: params.id })
+                        .update({
+                            "event_detail_id": eventDetailID,
+                            "kontingen_id": params.kontingenId,
+                            "event_id": params.eventId,
+                            "status": params.status,
+                        });
+                } else {
+                    const pesertaID = randomUUID();
 
-            await jawiDB("event_peserta")
-                .where({ id: params.id })
-                .update({
-                    "event_detail_id": eventDetailID,
-                    "kontingen_id": params.kontingenId,
-                    "event_id": params.eventId,
-                    "status": params.status,
-                });
-        } else {
-            const pesertaID = randomUUID();
+                    await trx("peserta")
+                        .insert({
+                            "name": params.name,
+                            "gender_id": params.genderId,
+                            "id": pesertaID,
+                        });
 
-            await jawiDB("peserta")
-                .insert({
-                    "name": params.name,
-                    "gender_id": params.genderId,
-                    "id": pesertaID,
-                });
-
-            await jawiDB("event_peserta")
-                .insert({
-                    "event_detail_id": eventDetailID,
-                    "kontingen_id": params.kontingenId,
-                    "event_id": params.eventId,
-                    "peserta_id": pesertaID,
-                    "group_id": randomUUID(),
-                    "status": params.status,
-                    "id": randomUUID(),
-                });
+                    await trx("event_peserta")
+                        .insert({
+                            "event_detail_id": eventDetailID,
+                            "kontingen_id": params.kontingenId,
+                            "event_id": params.eventId,
+                            "peserta_id": pesertaID,
+                            "group_id": randomUUID(),
+                            "status": params.status,
+                            "id": randomUUID(),
+                        });
+                }
+            });
+        } catch (error: any) {
+            throw new Error(error?.message || error)
         }
     },
 
     async remove(id: string) {
-        await jawiDB("event_peserta").where({ id }).delete();
+        try {
+            await jawiDB.transaction(async (trx) => {
+                await trx("event_peserta").where({ id }).delete();
+            });
+        } catch (error: any) {
+            throw new Error(error?.message || error)
+        }
     },
+
+    async updateGroupID(id: string) {
+        try {
+            await jawiDB.transaction(async (trx) => {
+                await trx("event_peserta").where({ id }).update({ group_id: randomUUID() });
+            });
+        } catch (error: any) {
+            throw new Error(error?.message || error)
+        }
+    },
+
+    async getTeamMembers(id: string) {
+        const detail = await jawiDB("event_peserta")
+            .innerJoin("event_detail", "event_detail.id", "event_peserta.event_detail_id")
+            .innerJoin("kategori", "kategori.id", "event_detail.kategori_id")
+            .select("kategori.max_athlete", "event_peserta.group_id", "event_peserta.event_detail_id", "event_peserta.kontingen_id")
+            .where({ "event_peserta.id": id })
+            .first();
+
+        const teams: string[] = [];
+        const athletes: { id: string, name: string }[] = [];
+
+        if (detail?.group_id) {
+            const t = await jawiDB("event_peserta")
+                .select("event_peserta.id")
+                .where({ "event_peserta.group_id": detail?.group_id })
+                .whereNot({ "event_peserta.id": id });
+
+            for (let i = 0; i < t.length; i++) {
+                teams.push(t[i].id as string);
+            }
+
+            const a: { id: string, name: string }[] = await jawiDB("event_peserta")
+                .innerJoin("peserta", "peserta.id", "event_peserta.peserta_id")
+                .select("event_peserta.id", "peserta.name")
+                .where({ "event_peserta.event_detail_id": detail?.event_detail_id, "event_peserta.kontingen_id": detail?.kontingen_id })
+                .whereNot({ "event_peserta.id": id });
+
+            for (let i = 0; i < a.length; i++) {
+                athletes.push(a[i]);
+            }
+        }
+
+        return { detail, teams, athletes };
+    },
+
+    async saveTeamMembers(id: string, teamsId: string[]) {
+        const newGroupID = randomUUID();
+        try {
+            const headTeam = await jawiDB("event_peserta").select("id", "group_id", "event_detail_id").where({ id }).first();
+            await jawiDB.transaction(async (trx) => {
+                if (headTeam?.group_id) {
+                    for (let i = 0; i < teamsId.length; i++) {
+                        // get undian data
+                        const undianData = await trx("undian")
+                            .innerJoin("event_peserta", "event_peserta.group_id", "undian.group_id")
+                            .select("event_peserta.id")
+                            .where({ "event_peserta.id": teamsId[i] }).first();
+
+                        if (!undianData?.id) {
+                            // update group ID
+                            await trx("event_peserta").where({ "id": teamsId[i] }).update({ group_id: newGroupID });
+                        } else {
+                            throw new Error("Athlete's was already in schedule, you cannot change the Team members");
+                        }
+                    }
+
+                    // update head's Group ID
+                    await trx("event_peserta").where({ id }).update({ group_id: newGroupID });
+                } else {
+                    throw new Error("Peserta not found");
+                }
+            });
+        } catch (error: any) {
+            throw new Error(error?.message || error);
+        }
+    }
 }
 
 export default eventPesertaRepository;

@@ -38,7 +38,7 @@ function AdminLogin() {
 
     return (
         <div className="p-4 flex justify-center">
-            <Card className="w-full !max-w-lg">
+            <Card className="w-full !max-w-lg hover:!shadow-xl">
                 <CardHeader />
                 <Form
                     name="adminLoginForm"

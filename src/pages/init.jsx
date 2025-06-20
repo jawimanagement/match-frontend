@@ -30,7 +30,7 @@ function InitApp() {
 
     return (
         <div className="p-4 flex justify-center !items-center">
-            <Card className="w-full !max-w-md">
+            <Card className="w-full !max-w-md hover:!shadow-xl">
                 <CardHeader />
                 <Form
                     name="apiURLForm"

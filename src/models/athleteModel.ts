@@ -24,4 +24,16 @@ const saveAthlete: { [k in keyof AthleteProps]: Rule[] } = {
     status: [{ required: false }],
 }
 
+export type SaveAthleteTeamsProps = {
+    id?: Rule[],
+    teamsId?: Rule[],
+}
+
+export const saveAthleteTeams: { [k in keyof SaveAthleteTeamsProps]: Rule[] } = {
+    id: [{ required: true }],
+    teamsId: [
+        { required: true, message: "Teams should be at least one person selected", type: "array" }
+    ]
+}
+
 export default saveAthlete;

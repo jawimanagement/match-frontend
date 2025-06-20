@@ -12,37 +12,41 @@ const authRepository = {
         const payloads = new Auth({ username, password });
         try {
             const user = await payloads.getByUsername();
-            if (user.password) {
-                const isMatch = await payloads.matchPassword(user.password);
-                if (!isMatch) {
-                    throw new Error(`Password mismatch`);
-                }
+            const userLoginID = randomUUID();
+            if (user?.password) {
+                await dewanDB.transaction(async (trx) => {
+                    const isMatch = await payloads.matchPassword(user.password);
+                    if (!isMatch) {
+                        throw new Error(`Password mismatch`);
+                    }
 
-                const token = middleware.generateToken(user.id, user.email);
-                const userLoginID = randomUUID();
+                    const token = middleware.generateToken(user.id, user.email);
 
-                await dewanDB("user_login").insert({
-                    id: userLoginID,
-                    user_id: user.id,
-                    created_by: user.id,
-                    token: token,
+                    await trx("user_login").insert({
+                        id: userLoginID,
+                        user_id: user.id,
+                        created_by: user.id,
+                        token: token,
+                    });
+
+                    return { user: { name: user.name, role_id: user.role_id, email: user.email, id: userLoginID }, token };
                 });
-
-                return { user: { name: user.name, role_id: user.role_id, email: user.email, id: userLoginID }, token };
             }
         } catch (error: any) {
-            throw new Error(error);
+            throw new Error(error?.message || error);
         }
     },
 
     async logout(id: string) {
         try {
             const data = await dewanDB("user_login").where({ id }).first();
-            if (data) {
-                await dewanDB("user_login").where({ id }).delete();
-            } else {
-                throw new Error("User not found");
-            }
+            await dewanDB.transaction(async (trx) => {
+                if (data) {
+                    await trx("user_login").where({ id }).delete();
+                } else {
+                    throw new Error("User not found");
+                }
+            });
         } catch (error: any) {
             throw new Error(error);
         }
@@ -126,11 +130,13 @@ const authRepository = {
     async terminateSession(id: string) {
         try {
             const data = await dewanDB("user_login").where({ id }).first();
-            if (data) {
-                await dewanDB("user_login").where({ id }).delete();
-            } else {
-                throw new Error("User not found");
-            }
+            await dewanDB.transaction(async (trx) => {
+                if (data) {
+                    await trx("user_login").where({ id }).delete();
+                } else {
+                    throw new Error("User not found");
+                }
+            });
         } catch (error: any) {
             throw new Error(error);
         }

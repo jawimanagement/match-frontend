@@ -9,8 +9,8 @@ import DataTable from "@/component/ui/DataTable";
 import { useApp } from "@/hooks/appStore";
 import formValidator from "@/models/utils";
 import { ucFirst } from "@/utils/globals";
-import { DeleteFilled, EditFilled } from "@ant-design/icons";
-import { Button, Form, Input, Modal, Select, Skeleton, Space, Switch, Tag } from "antd";
+import { MoreOutlined, QuestionCircleFilled } from "@ant-design/icons";
+import { Button, Dropdown, Form, Input, Modal, Select, Skeleton, Space, Switch, Tag, Tooltip } from "antd";
 import React, { useRef } from "react";
 
 export default function Athlete() {
@@ -25,6 +25,12 @@ export default function Athlete() {
     const [kelas, setKelas] = React.useState([]);
     const tableRef = useRef(null);
     const [form] = Form.useForm();
+    const [modalTeamsOpen, setModalTeamsOpen] = React.useState(false);
+    const [saveTeamsForm] = Form.useForm();
+    const [maxTeamMembers, setMaxTeamMembers] = React.useState(0);
+    const [memberOptions, setMemberOptions] = React.useState([]);
+    const [selectedMembers, setSelectedMembers] = React.useState([]);
+
     const handleEditButton = async (/** @type {string} */ id) => {
         setModalOpen(true);
         setLoading((prev) => ({ ...prev, [0]: true }));
@@ -50,9 +56,46 @@ export default function Athlete() {
             .finally(() => setLoading((prev) => ({ ...prev, [0]: false })));
     }
 
-    const handleDeleteData = (/** @type {string} */ id) => {
-        console.log({ id });
+    const handleDeleteData = async (/** @type {string} */ id) => {
+        await pesertaActions.remove(id)
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+            .then((response) => {
+                setNotifier({ type: "success", description: response.message });
+                tableRef.current?.reload();
+            });
     }
+
+    const handleUpdateGroupID = async (/** @type {string} */ id) => {
+        await pesertaActions.updateGroupID(id)
+            .then((response) => {
+                setNotifier({ type: "success", description: response.message });
+                tableRef.current?.reload();
+            })
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+    }
+
+    const handleUpdateTeamMembers = async (/** @type {string} */ id) => {
+        setModalTeamsOpen(true);
+        setLoading((prev) => ({ ...prev, [7]: true }));
+
+        await pesertaActions.getTeamMembers(id)
+            .catch((error) => {
+                setNotifier({ type: "error", description: error?.message });
+                setModalTeamsOpen(false);
+            })
+            .then((response) => {
+                setMemberOptions(Array.from(response.data.athletes).map(item => ({
+                    value: item.id,
+                    label: item.name,
+                })));
+                setMaxTeamMembers(parseInt(response.data.detail.max_athlete) - 1);
+                setSelectedMembers(Array.from(response.data.teams));
+                saveTeamsForm.setFieldsValue({ "teamsId": Array.from(response.data.teams), id });
+            })
+            .finally(() => setLoading((prev) => ({ ...prev, [7]: false })))
+
+    }
+
     const columns = [
         {
             title: 'Name',
@@ -60,6 +103,14 @@ export default function Athlete() {
             sorter: () => { },
             alias: "peserta.name",
             searchable: true,
+            render: (/** @type {string} */ value, /** @type {Object} */ data) => {
+                // 0 = less, 2 = over
+                return (
+                    <>
+                        {data.group_count !== 1 ? <span className="text-red-500">{value} {<Tooltip title={data.group_count === 0 ? "This athletes's Team Members are currently less than expected" : "This athletes's Team Members are currently more than expected"}><QuestionCircleFilled className="!text-gray-600 !text-xs" /></Tooltip>}</span> : value}
+                    </>
+                )
+            },
         },
         {
             title: 'Contingent',
@@ -69,11 +120,33 @@ export default function Athlete() {
             sorter: () => { },
         },
         {
+            title: 'Category',
+            dataIndex: 'kategori',
+            alias: "kategori.name",
+            searchable: true,
+            width: 100,
+        },
+        {
             title: 'Gender',
             dataIndex: 'gender',
             alias: "gender.alias",
             searchable: true,
             width: 100,
+        },
+        {
+            title: 'Group',
+            dataIndex: 'golongan',
+            alias: "golongan.name",
+            searchable: true,
+            width: 100,
+        },
+        {
+            title: 'Class',
+            dataIndex: 'kelas',
+            alias: "kelas_tdg.name",
+            searchable: true,
+            width: 100,
+            render: (/** @type {string | null} */ value) => value === null ? "-" : value,
         },
         {
             title: 'Status',
@@ -86,13 +159,12 @@ export default function Athlete() {
             title: "Action",
             key: "action",
             fixed: "right", //
-            render: (_, data) => (
-                <>
-                    <Space size={"large"} className="!justify-center">
-                        {/* <EyeFilled style={{ fontSize: 18 }} className="!text-green-600/70 !cursor-pointer" /> */}
-                        <EditFilled style={{ fontSize: 18 }} onClick={() => handleEditButton(data.id)} className="!text-blue-600 !cursor-pointer" />
-                        <DeleteFilled
-                            onClick={() => {
+            render: (_, data) => {
+                const dMenu = {
+                    items: [
+                        { key: "edit", label: <div onClick={() => handleEditButton(data.id)}>Edit</div> },
+                        {
+                            key: "delete", label: <div onClick={() => {
                                 Modal.confirm({
                                     title: "WARNING",
                                     content: "Anda yakin ingin menghapus data ini?",
@@ -105,13 +177,28 @@ export default function Athlete() {
                                         </>
                                     )
                                 })
-                            }}
-                            style={{ fontSize: 18 }}
-                            className="!text-red-600 !cursor-pointer"
-                        />
-                    </Space>
-                </>
-            ),
+                            }} className="text-red-500">Delete</div>
+                        },
+                        { key: "updateGroupId", label: <div onClick={() => handleUpdateGroupID(data.id)}>Update Group ID</div> },
+                        { key: "updateTeamMembers", label: <div onClick={() => handleUpdateTeamMembers(data.id)}>Update Team Members</div> },
+                    ],
+                }
+                return (
+                    <>
+                        <Space size={"large"} className="!justify-center">
+                            <Dropdown
+                                trigger={["click"]}
+                                placement="bottomLeft"
+                                menu={dMenu}
+                            >
+                                <Button variant="text" type="text" color="default">
+                                    <MoreOutlined className="!rotate-90" />
+                                </Button>
+                            </Dropdown>
+                        </Space>
+                    </>
+                )
+            },
             width: 100,
         }
     ];
@@ -230,8 +317,73 @@ export default function Athlete() {
         getKelas();
     }, []);
 
+    const handleOkModalTeams = () => saveTeamsForm.submit();
+
+    const handleCancelModalTeams = () => {
+        setModalTeamsOpen(false);
+        saveTeamsForm.resetFields();
+    }
+
+    const submitFormTeams = async (data) => {
+        /** @type {{id : string, teamsId : string[]}} */
+        const { id, teamsId } = data;
+
+        setLoading((prev) => ({ ...prev, [7]: true }))
+        await pesertaActions.saveTeamMembers(id, teamsId)
+            .then((response) => {
+                setNotifier({ type: "success", description: response.message });
+                handleCancelModal();
+                tableRef.current?.reload();
+            })
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+            .finally(() => setLoading((prev) => ({ ...prev, [7]: false })));
+
+    }
+
     return (
         <>
+
+            {/* Modal Teams */}
+            <Modal
+                title="Update Team Members"
+                open={modalTeamsOpen}
+                closeIcon={null}
+                maskClosable={false}
+                loading={loading?.[7] ?? false}
+                onOk={handleOkModalTeams}
+                onCancel={handleCancelModalTeams}
+            >
+                <Form
+                    form={saveTeamsForm}
+                    name="updateTeamMembersForm"
+                    labelCol={{ span: 24 }}
+                    autoComplete="off"
+                    labelAlign="left"
+                    labelWrap
+                    className="!space-y-2"
+                    onFinish={submitFormTeams}
+                >
+                    <Form.Item
+                        name={"id"}
+                        rules={formValidator.saveAthleteTeams.id}
+                        className="!hidden"
+                    >
+                        <Input />
+                    </Form.Item>
+
+                    <Form.Item
+                        name={"teamsId"}
+                        rules={formValidator.saveAthleteTeams.teamsId}
+                        label="Members"
+
+                    >
+                        <Select mode="multiple" placeholder="Select Members" options={memberOptions} defaultValue={selectedMembers} maxCount={maxTeamMembers} />
+                    </Form.Item>
+                </Form>
+            </Modal>
+            {/* Modal Teams */}
+
+            {/* Modal Save */}
             <Modal
                 title="Add / Edit Athlete"
                 open={modalOpen}
@@ -249,7 +401,7 @@ export default function Athlete() {
                     labelAlign="left"
                     onFinish={submitForm}
                     labelWrap={true}
-                    className="!space-y-0"
+                    className="!space-y-2"
                     initialValues={{ status: true }}
                 >
                     <Form.Item
@@ -348,6 +500,8 @@ export default function Athlete() {
 
                 </Form>
             </Modal>
+            {/* Modal Save */}
+
             <DataTable addNewDataButton={<Button variant="solid" color="volcano" onClick={() => setModalOpen(true)}>Add data</Button>} columns={columns} ref={tableRef} apiPath="/event/peserta/list" showNumbering />
         </>
     )

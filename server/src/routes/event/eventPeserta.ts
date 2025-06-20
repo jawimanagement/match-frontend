@@ -11,5 +11,8 @@ eventPesertaRoutes.post(path + "list", eventPesertaControllers.getListPeserta);
 eventPesertaRoutes.post(path + "info", eventPesertaControllers.infoPeserta);
 eventPesertaRoutes.post(path + "save", eventPesertaControllers.save);
 eventPesertaRoutes.post(path + "delete", eventPesertaControllers.remove);
+eventPesertaRoutes.post(path + "update-group-id", eventPesertaControllers.updateGroupID);
+eventPesertaRoutes.post(path + "get-team-members", eventPesertaControllers.getTeamMembers);
+eventPesertaRoutes.post(path + "save-team-members", eventPesertaControllers.saveTeamMembers);
 
 export default eventPesertaRoutes;

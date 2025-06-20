@@ -10,6 +10,36 @@ const info = async (id: string) => {
     }
 }
 
+const getTeamMembers = async (id: string) => {
+    const api = await getAdminApiInstance();
+    try {
+        const response = await api.post("event/peserta/get-team-members", { id });
+        return response.data;
+    } catch (error: any) {
+        throw new Error(error);
+    }
+}
+
+const remove = async (id: string) => {
+    const api = await getAdminApiInstance();
+    try {
+        const response = await api.post("event/peserta/delete", { id });
+        return response.data;
+    } catch (error: any) {
+        throw new Error(error);
+    }
+}
+
+const updateGroupID = async (id: string) => {
+    const api = await getAdminApiInstance();
+    try {
+        const response = await api.post("event/peserta/update-group-id", { id });
+        return response.data;
+    } catch (error: any) {
+        throw new Error(error);
+    }
+}
+
 const save = async (params: any) => {
     const api = await getAdminApiInstance();
     try {
@@ -20,9 +50,23 @@ const save = async (params: any) => {
     }
 }
 
+const saveTeamMembers = async (id: string, teamsId: string[]) => {
+    const api = await getAdminApiInstance();
+    try {
+        const response = await api.post("event/peserta/save-team-members", { id, teamsId });
+        return response.data;
+    } catch (error: any) {
+        throw new Error(error);
+    }
+}
+
 const pesertaActions = {
     info,
     save,
+    updateGroupID,
+    remove,
+    getTeamMembers,
+    saveTeamMembers,
 }
 
 export default pesertaActions;

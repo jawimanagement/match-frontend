@@ -41,7 +41,7 @@ export default function Home() {
 
     return (
         <div className="p-4 flex justify-center">
-            <Card className="w-full !max-w-lg">
+            <Card className="w-full !max-w-lg hover:!shadow-xl">
                 <CardHeader />
                 <div className="flex flex-row justify-center !space-x-5 items-center mb-4">
                     <Spin tip="loading" size="large" />

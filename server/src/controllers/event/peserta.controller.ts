@@ -67,11 +67,56 @@ const remove = async (req: Request, res: Response) => {
     }
 }
 
+const updateGroupID = async (req: Request, res: Response) => {
+    try {
+        const id: string = req.body.id;
+        const response = await eventPesertaRepository.updateGroupID(id);
+
+        return sendResponse(res, response, "Success");
+    } catch (error: any) {
+        if (error instanceof Error) {
+            return sendError(res, error.message);
+        }
+        return sendError(res, 'An unknown error occurred');
+    }
+}
+
+const getTeamMembers = async (req: Request, res: Response) => {
+    try {
+        const id: string = req.body.id;
+        const response = await eventPesertaRepository.getTeamMembers(id);
+
+        return sendResponse(res, response, "Data Loaded");
+    } catch (error: any) {
+        if (error instanceof Error) {
+            return sendError(res, error.message);
+        }
+        return sendError(res, 'An unknown error occurred');
+    }
+}
+
+const saveTeamMembers = async (req: Request, res: Response) => {
+    try {
+        const { id, teamsId }: { id: string, teamsId: string[] } = req.body;
+        const response = await eventPesertaRepository.saveTeamMembers(id, teamsId);
+
+        return sendResponse(res, response, "Success");
+    } catch (error: any) {
+        if (error instanceof Error) {
+            return sendError(res, error.message);
+        }
+        return sendError(res, 'An unknown error occurred');
+    }
+}
+
 const eventPesertaControllers = {
     getListPeserta,
     infoPeserta,
     save,
     remove,
+    updateGroupID,
+    getTeamMembers,
+    saveTeamMembers,
 }
 
 export default eventPesertaControllers;

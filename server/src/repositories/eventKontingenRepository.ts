@@ -5,29 +5,35 @@ import { DataTableRequest } from "../utils/datatable";
 
 const eventKontingenRepository = {
     async save(params: EventKontingen) {
-        if (params.id) {
-            await jawiDB("event_kontingen")
-                .where({ "id": params.id })
-                .where({ "event_id": params.eventId })
-                .update({
-                    name: params.name,
-                    status: params.status,
-                });
-        } else {
-            const kontingenID = randomUUID();
+        try {
+            await jawiDB.transaction(async (trx) => {
+                if (params.id) {
+                    await trx("event_kontingen")
+                        .where({ "id": params.id })
+                        .where({ "event_id": params.eventId })
+                        .update({
+                            name: params.name,
+                            status: params.status,
+                        });
+                } else {
+                    const kontingenID = randomUUID();
 
-            await jawiDB("kontingen").insert({
-                id: kontingenID,
-                status: 1,
-            });
+                    await trx("kontingen").insert({
+                        id: kontingenID,
+                        status: 1,
+                    });
 
-            await jawiDB("event_kontingen").insert({
-                id: randomUUID(),
-                name: params.name,
-                status: params.status,
-                event_id: params.eventId,
-                kontingen_id: kontingenID,
-            });
+                    await trx("event_kontingen").insert({
+                        id: randomUUID(),
+                        name: params.name,
+                        status: params.status,
+                        event_id: params.eventId,
+                        kontingen_id: kontingenID,
+                    });
+                }
+            })
+        } catch (error: any) {
+            throw new Error(error?.message || error);
         }
     },
 
@@ -98,7 +104,13 @@ const eventKontingenRepository = {
     },
 
     async remove(id: string) {
-        await jawiDB("event_kontingen").where({ id }).delete();
+        try {
+            await jawiDB.transaction(async (trx) => {
+                await trx("event_kontingen").where({ id }).delete();
+            });
+        } catch (error: any) {
+            throw new Error(error?.message || error);
+        }
     },
 
     async getByEvent(event_id: string) {

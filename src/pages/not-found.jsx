@@ -9,7 +9,7 @@ export default function NotFound() {
         <Layout hasSider={false} className="!w-screen">
             <Layout.Content className="!bg-white !w-screen !h-screen flex justify-center items-center !bg-[url(/main.svg)] !bg-no-repeat !bg-size-[500px] !bg-left">
                 <div className="p-4 flex justify-center">
-                    <Card className="w-full !max-w-lg">
+                    <Card className="w-full !max-w-lg hover:!shadow-xl">
                         <CardHeader />
                         <div className="flex flex-row justify-center !space-x-5 items-center">
                             <FrownOutlined style={{ fontSize: 30 }} />
