@@ -86,21 +86,32 @@ export const ucFirst = (param: string) => {
     return String(param).replace(/\b\w/g, char => char.toUpperCase());
 }
 
-export const convertISODate = (isoDate: string) => {
+export const convertISODate = (isoDate: string, showTime = true) => {
     const date = new Date(isoDate);
+
+    const time: Intl.DateTimeFormatOptions = {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+    }
 
     const options: Intl.DateTimeFormatOptions = {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
+        ...(showTime ? time : {}),
         hour12: false,
         timeZone: 'UTC'
     };
 
     const formatted = new Intl.DateTimeFormat('en-GB', options).format(date);
+
+    return formatted;
+}
+
+export const convertDateToISOString = (isoDate: string) => {
+    const date = new Date(isoDate);
+    const formatted = date.toISOString().slice(0, 10);
 
     return formatted;
 }

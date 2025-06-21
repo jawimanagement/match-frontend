@@ -9,18 +9,21 @@ import { ENV } from "../config/env";
 
 const authRepository = {
     async login({ username, password }: { username: string, password: string }) {
-        const payloads = new Auth({ username, password });
         try {
+            const payloads = new Auth({ username, password });
             const user = await payloads.getByUsername();
             const userLoginID = randomUUID();
+            let token: string = "";
             if (user?.password) {
-                await dewanDB.transaction(async (trx) => {
-                    const isMatch = await payloads.matchPassword(user.password);
-                    if (!isMatch) {
-                        throw new Error(`Password mismatch`);
-                    }
 
-                    const token = middleware.generateToken(user.id, user.email);
+                const isMatch = await payloads.matchPassword(user.password);
+                if (!isMatch) {
+                    throw new Error(`Password mismatch`);
+                }
+
+                await dewanDB.transaction(async (trx) => {
+
+                    token = middleware.generateToken(user.id, user.email);
 
                     await trx("user_login").insert({
                         id: userLoginID,
@@ -29,9 +32,12 @@ const authRepository = {
                         token: token,
                     });
 
-                    return { user: { name: user.name, role_id: user.role_id, email: user.email, id: userLoginID }, token };
                 });
+            } else {
+                throw new Error("Unknown Error");
             }
+
+            return { user: { name: user.name, role_id: user.role_id, email: user.email, id: userLoginID }, token };
         } catch (error: any) {
             throw new Error(error?.message || error);
         }

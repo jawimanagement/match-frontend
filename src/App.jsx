@@ -14,6 +14,9 @@ function App() {
     createRoutesFromElements(
       <>
         <Route path="/" element={<Navigate to={user ? "/home" : "/login"} replace />} />
+
+        <Route path="admin" element={<Navigate to={user ? "/admin/dashboard" : "/admin/login"} replace />} />
+
         {[...noAuthRoutes, ...authRoutes, ...adminRoutes].map((route) => (
           <Route
             key={route.path}

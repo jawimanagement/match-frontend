@@ -1,15 +1,21 @@
-import { Card, Avatar, Tag, Space, Dropdown, Button, Modal } from "antd";
+import React from "react";
+import { Card, Avatar, Tag, Space, Dropdown, Button, Modal, Form, Input, DatePicker } from "antd";
 import AdminContainer from "../../component/extends/AdminContainer";
-import { AreaChartOutlined, ArrowUpOutlined, BookOutlined, MoreOutlined, TagOutlined, UsergroupAddOutlined } from "@ant-design/icons";
+import { AreaChartOutlined, ArrowUpOutlined, BookOutlined, DeleteOutlined, EditOutlined, ImportOutlined, MoreOutlined, PoweroffOutlined, TagOutlined, UndoOutlined, UsergroupAddOutlined } from "@ant-design/icons";
 import CountUp from "react-countup";
 import DataTable from "@/component/ui/DataTable";
-import React from "react";
-import { convertISODate } from "@/utils/globals";
+import { convertDateToISOString, convertISODate, ucFirst } from "@/utils/globals";
 import authActions from "@/api/action/admin/auth";
 import { useApp } from "@/hooks/appStore";
+import eventActions from "@/api/action/admin/event";
+import formValidator from "@/models/utils";
+import dayjs from "dayjs";
 
 export default function AdminDashboard() {
     const { setNotifier } = useApp();
+    const [modalEditOpen, setModalEditOpen] = React.useState(false);
+    const [loading, setLoading] = React.useState({});
+    const [editEventForm] = Form.useForm();
     /**
      * Renders a dashboard card component with a title, value, icon, percentage change, and a sparkline chart.
      *
@@ -22,7 +28,7 @@ export default function AdminDashboard() {
      */
     const renderCard = (title, value, icon, percentageChange, color = "!bg-purple-300") => {
         return (
-            <Card className="shadow-md rounded-xl p-4">
+            <Card className="rounded-xl p-4 hover:!shadow-xl">
                 <div className="flex flex-col justify-between items-center">
                     <div className="w-full flex flex-row !space-x-4 justify-start items-center">
                         <Avatar shape="square" size="large" className={color}>
@@ -100,7 +106,7 @@ export default function AdminDashboard() {
                             <Dropdown trigger={["click"]} menu={{
                                 items: [{
                                     key: "terminate",
-                                    label: <div onClick={() => handleTerminate(id)} className="font-bold !text-red-500">Terminate Session</div>,
+                                    label: <div onClick={() => handleTerminate(id)} className="font-bold !text-red-500"><PoweroffOutlined /> Terminate Session</div>,
                                 }]
                             }} >
                                 <Button variant="text" type="text" color="default">
@@ -115,24 +121,220 @@ export default function AdminDashboard() {
         }
     ];
 
-    return (
-        <AdminContainer>
-            <div className="flex flex-col !space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                    {renderCard("Event", 1234, <BookOutlined className="!text-3xl" />, 12.4, "!bg-orange-400")}
-                    {renderCard("Contingent", 1234, <TagOutlined className="!text-3xl" />, 12.4, "!bg-sky-300")}
-                    {renderCard("Athletes", 1234, <UsergroupAddOutlined className="!text-3xl" />, 12.4, "!bg-green-700")}
-                    {renderCard("Matches", 1234, <AreaChartOutlined className="!text-3xl" />, 12.4, "!bg-purple-300")}
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
-                    <Card className="w-full" title="Online users">
-                        <DataTable showNumbering={true} ref={authTableRef} apiPath="auth/online-user" columns={onlineUserColumns} />
-                    </Card>
-                    {/* <Card className="w-full" title="Events">
+    const eventTableRef = React.useRef(null);
 
-                    </Card> */}
+    const handleEditEvent = async (/** @type {string} */ id) => {
+        setModalEditOpen(true);
+        setLoading((prev) => ({ ...prev, [0]: true }))
+        await eventActions.info(id)
+            .then((response) => {
+                editEventForm.setFieldsValue({
+                    id,
+                    name: response.data.name,
+                    certificatePrefix: response.data.certificate_prefix,
+                    arena: response.data.arena,
+                    date: [dayjs(convertISODate(response.data.date_start)), dayjs(convertISODate(response.data.date_end))],
+                });
+            })
+            .catch((error) => {
+                setNotifier({ type: "error", description: error?.message });
+                setModalEditOpen(false);
+            })
+            .finally(() => setLoading((prev) => ({ ...prev, [0]: false })))
+    }
+
+    const eventColumns = [
+        {
+            title: 'Name',
+            dataIndex: 'name',
+            sorter: () => { },
+            alias: `events.name`,
+            searchable: true,
+        },
+        {
+            title: 'Contingent',
+            dataIndex: 'contingent_count',
+            searchable: false,
+        },
+        {
+            title: 'Athletes',
+            dataIndex: 'athlete_count',
+            searchable: false,
+        },
+        {
+            title: "Date",
+            key: "date",
+            render: (/** @type {any} */ _, /** @type {{date_start : string, date_end : string}} */ data) => {
+                return (
+                    <>
+                        <div className="flex flex-col !space-y-1">
+                            <div className="flex">Start : {convertISODate(data.date_start, false)}</div>
+                            <div className="flex">End : {convertISODate(data.date_end, false)}</div>
+                        </div>
+                    </>
+                )
+            }
+        },
+        {
+            title: "Action",
+            key: "action",
+            fixed: "right",
+            render: (/** @type {any} */ _, /** @type {{ id: string; }} */ data) => {
+                /** @type {{id : string}} */
+                const { id } = data;
+                return (
+                    <>
+                        <Space size={"middle"}>
+                            <Dropdown trigger={["click"]} menu={{
+                                items: [
+                                    {
+                                        key: "import",
+                                        label: <div><ImportOutlined /> Import Data</div>,
+                                    },
+                                    {
+                                        key: "edit",
+                                        label: <div onClick={() => handleEditEvent(data.id)}><EditOutlined /> Edit</div>,
+                                    },
+                                    {
+                                        key: "reset",
+                                        label: <div className="!text-red-500"><UndoOutlined /> Reset Data</div>,
+                                    },
+                                    {
+                                        key: "delete",
+                                        label: <div className="!text-red-500"><DeleteOutlined /> Delete Event</div>,
+                                    },
+                                ]
+                            }} >
+                                <Button variant="text" type="text" color="default">
+                                    <MoreOutlined className="!rotate-90" />
+                                </Button>
+                            </Dropdown>
+                        </Space>
+                    </>
+                )
+            },
+            width: 100,
+        }
+    ];
+
+    const handleOkModalEdit = () => editEventForm.submit();
+    const handleCancelModalEdit = () => {
+        setModalEditOpen(false);
+        editEventForm.resetFields();
+    }
+
+    const submitFormEditEvent = async (/** @type {{ arena: string; certificatePrefix: string; date: any[]; id: string; name: string; }} */ data) => {
+        const { date, name } = data;
+        data.name = ucFirst(name);
+        data.date[0] = convertDateToISOString(date[0].$d);
+        data.date[1] = convertDateToISOString(date[1].$d);
+        setLoading((prev) => ({ ...prev, [0]: true }))
+        await eventActions.update(data)
+            .then((response) => {
+                setNotifier({ type: "success", description: response.message });
+                handleCancelModalEdit();
+                eventTableRef.current?.reload();
+            })
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+            .finally(() => setLoading((prev) => ({ ...prev, [0]: false })));
+    }
+
+    return (
+        <>
+            {/* Modal Edit Peserta */}
+            <Modal
+                open={modalEditOpen}
+                title="Edit Event"
+                closeIcon={null}
+                maskClosable={false}
+                loading={loading?.[0] ?? false}
+                onOk={handleOkModalEdit}
+                onCancel={handleCancelModalEdit}
+            >
+                <Form
+                    name="editEventForm"
+                    form={editEventForm}
+                    labelCol={{ span: 24 }}
+                    autoComplete="off"
+                    labelAlign="left"
+                    labelWrap
+                    className="!space-y-2"
+                    onFinish={submitFormEditEvent}
+                >
+                    <Form.Item
+                        name={"id"}
+                        className="!hidden"
+                        rules={formValidator.saveEvents.id}
+                    >
+                        <Input />
+                    </Form.Item>
+
+                    <div className="flex flex-col md:flex-row !space-x-4">
+                        <Form.Item
+                            name={"name"}
+                            rules={formValidator.saveEvents.name}
+                            label="Name"
+                            className="w-full"
+                        >
+                            <Input placeholder="Example Championship" className="!capitalize" />
+                        </Form.Item>
+
+                        <Form.Item
+                            name={"certificatePrefix"}
+                            rules={formValidator.saveEvents.certificatePrefix}
+                            label="Certificate Prefix"
+                            className="w-full"
+                        >
+                            <Input placeholder="/xx/xx/xx" />
+                        </Form.Item>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+
+                        <Form.Item
+                            name={"date"}
+                            rules={formValidator.saveEvents.date}
+                            label="Date"
+                            className="w-full"
+                        >
+                            <DatePicker.RangePicker
+                                // defaultValue={defaultDateValue} 
+                                format={{ format: "DD-MM-YYYY", type: "mask" }}
+                                className="w-full" />
+                        </Form.Item>
+
+                        <Form.Item
+                            name={"arena"}
+                            rules={formValidator.saveEvents.arena}
+                            label="Arena"
+                        >
+                            <Input type="number" />
+                        </Form.Item>
+                    </div>
+
+                </Form>
+
+            </Modal>
+            {/* Modal Edit Peserta */}
+
+            <AdminContainer>
+                <div className="flex flex-col !space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        {renderCard("Event", 1234, <BookOutlined className="!text-3xl" />, 12.4, "!bg-orange-400")}
+                        {renderCard("Contingent", 1234, <TagOutlined className="!text-3xl" />, 12.4, "!bg-sky-300")}
+                        {renderCard("Athletes", 1234, <UsergroupAddOutlined className="!text-3xl" />, 12.4, "!bg-green-700")}
+                        {renderCard("Matches", 1234, <AreaChartOutlined className="!text-3xl" />, 12.4, "!bg-purple-300")}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+                        <Card className="w-full" title="Online users">
+                            <DataTable showNumbering={true} ref={authTableRef} apiPath="auth/online-user" columns={onlineUserColumns} />
+                        </Card>
+                        <Card className="w-full" title="Events">
+                            <DataTable showNumbering ref={eventTableRef} apiPath="event/list" columns={eventColumns} />
+                        </Card>
+                    </div>
                 </div>
-            </div>
-        </AdminContainer>
+            </AdminContainer>
+        </>
     )
 }

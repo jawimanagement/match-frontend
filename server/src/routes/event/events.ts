@@ -7,6 +7,10 @@ const eventsRoutes = Router();
 const path = "/event/";
 
 eventsRoutes.use(middleware.verifyToken);
-eventsRoutes.get(path + "all", eventsController.listEvent);
+eventsRoutes.get(path + "all", eventsController.all);
+eventsRoutes.post(path + "list", eventsController.list);
+eventsRoutes.post(path + "info", eventsController.info);
+eventsRoutes.post(path + "update", eventsController.update);
+eventsRoutes.post(path + "reset-data", eventsController.resetData);
 
 export default eventsRoutes;
