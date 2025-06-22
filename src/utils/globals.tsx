@@ -115,3 +115,35 @@ export const convertDateToISOString = (isoDate: string) => {
 
     return formatted;
 }
+
+
+export const readFileAsBase64 = (file: Blob): Promise<{ result: string, extension: string, size: number }> => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            // reader.result is a data URL: "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,..."
+            let result = "";
+            if (typeof reader.result === "string") {
+                result = reader.result.split(',')[1] as string;
+            } else {
+                reject("FileReader result is not a string.");
+                return;
+            }
+            const originalExtension = String(file.type).split("/")?.[1];
+            const size = file.size;
+            let extension: string = originalExtension;
+            switch (originalExtension) {
+                case "vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+                    extension = "xlsx";
+                    break;
+
+                default:
+                    extension = originalExtension;
+                    break;
+            }
+            resolve({ result, extension, size });
+        };
+        reader.onerror = () => reject(reader.error.message);
+        reader.readAsDataURL(file);
+    });
+};

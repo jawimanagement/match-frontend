@@ -27,7 +27,7 @@ const getListPeserta = async (req: Request, res: Response) => {
 
 const infoPeserta = async (req: Request, res: Response) => {
     try {
-        const id: string = req.body.id;
+        const { id }: { id: string } = req.body;
         const response = await eventPesertaRepository.info(id);
 
         return sendResponse(res, response, "Data Found");
@@ -55,7 +55,7 @@ const save = async (req: Request, res: Response) => {
 
 const remove = async (req: Request, res: Response) => {
     try {
-        const id: string = req.body.id;
+        const { id }: { id: string } = req.body;
         const response = await eventPesertaRepository.remove(id);
 
         return sendResponse(res, response, "Success");
@@ -69,7 +69,7 @@ const remove = async (req: Request, res: Response) => {
 
 const updateGroupID = async (req: Request, res: Response) => {
     try {
-        const id: string = req.body.id;
+        const { id }: { id: string } = req.body;
         const response = await eventPesertaRepository.updateGroupID(id);
 
         return sendResponse(res, response, "Success");
@@ -83,7 +83,7 @@ const updateGroupID = async (req: Request, res: Response) => {
 
 const getTeamMembers = async (req: Request, res: Response) => {
     try {
-        const id: string = req.body.id;
+        const { id }: { id: string } = req.body;
         const response = await eventPesertaRepository.getTeamMembers(id);
 
         return sendResponse(res, response, "Data Loaded");

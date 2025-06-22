@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { sendError, sendResponse } from "../../utils/response";
-import eventsRepository, { EditEventParams } from "../../repositories/eventsRepository";
+import eventsRepository, { EditEventParams, ImportEventDataParams } from "../../repositories/eventsRepository";
 import { ColumnDefs, DataTableRequest } from "../../utils/datatable";
 
 const all = async (req: Request, res: Response) => {
@@ -39,7 +39,7 @@ const list = async (req: Request, res: Response) => {
 
 const info = async (req: Request, res: Response) => {
     try {
-        const id: string = req.body.id;
+        const { id }: { id: string } = req.body;
         const response = await eventsRepository.info(id);
 
         return sendResponse(res, response, "Data Found");
@@ -66,8 +66,22 @@ const update = async (req: Request, res: Response) => {
 
 const resetData = async (req: Request, res: Response) => {
     try {
-        const id: string = req.body.id;
+        const { id }: { id: string } = req.body;
         const response = await eventsRepository.resetData(id);
+
+        return sendResponse(res, response, "Success");
+    } catch (error: any) {
+        if (error instanceof Error) {
+            return sendError(res, error.message);
+        }
+        return sendError(res, 'An unknown error occurred');
+    }
+}
+
+const importData = async (req: Request, res: Response) => {
+    try {
+        const payloads: ImportEventDataParams = req.body;
+        const response = await eventsRepository.importData(payloads);
 
         return sendResponse(res, response, "Success");
     } catch (error: any) {
@@ -84,6 +98,7 @@ const eventsController = {
     info,
     update,
     resetData,
+    importData,
 }
 
 export default eventsController;

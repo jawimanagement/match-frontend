@@ -1,10 +1,10 @@
 import React from "react";
-import { Card, Avatar, Tag, Space, Dropdown, Button, Modal, Form, Input, DatePicker } from "antd";
+import { Card, Avatar, Tag, Space, Dropdown, Button, Modal, Form, Input, DatePicker, Upload } from "antd";
 import AdminContainer from "../../component/extends/AdminContainer";
 import { AreaChartOutlined, ArrowUpOutlined, BookOutlined, DeleteOutlined, EditOutlined, ImportOutlined, MoreOutlined, PoweroffOutlined, TagOutlined, UndoOutlined, UsergroupAddOutlined } from "@ant-design/icons";
 import CountUp from "react-countup";
 import DataTable from "@/component/ui/DataTable";
-import { convertDateToISOString, convertISODate, ucFirst } from "@/utils/globals";
+import { convertDateToISOString, convertISODate, readFileAsBase64, ucFirst } from "@/utils/globals";
 import authActions from "@/api/action/admin/auth";
 import { useApp } from "@/hooks/appStore";
 import eventActions from "@/api/action/admin/event";
@@ -14,8 +14,10 @@ import dayjs from "dayjs";
 export default function AdminDashboard() {
     const { setNotifier } = useApp();
     const [modalEditOpen, setModalEditOpen] = React.useState(false);
+    const [modalImportOpen, setModalImportOpen] = React.useState(false);
     const [loading, setLoading] = React.useState({});
     const [editEventForm] = Form.useForm();
+    const [importDataForm] = Form.useForm();
     /**
      * Renders a dashboard card component with a title, value, icon, percentage change, and a sparkline chart.
      *
@@ -189,7 +191,7 @@ export default function AdminDashboard() {
                                 items: [
                                     {
                                         key: "import",
-                                        label: <div><ImportOutlined /> Import Data</div>,
+                                        label: <div onClick={() => triggerImportData(data.id)}><ImportOutlined /> Import Data</div>,
                                     },
                                     {
                                         key: "edit",
@@ -237,6 +239,41 @@ export default function AdminDashboard() {
             })
             .catch((error) => setNotifier({ type: "error", description: error?.message }))
             .finally(() => setLoading((prev) => ({ ...prev, [0]: false })));
+    }
+
+    const handleOkModalImport = () => importDataForm.submit();
+
+    const handleCancelModalImport = () => {
+        setModalImportOpen(false);
+        importDataForm.resetFields();
+    }
+
+    const submitFormImportData = async (/** @type {{ id: string; file: {file : import("antd/es/upload").RcFile, fileList : import("antd/es/upload").RcFile[]}; }} */ data) => {
+        const { id, file } = data;
+        if (file.fileList.length > 0) {
+            const { result, extension, size } = await readFileAsBase64(file.file);
+            const payloads = { id, file: { content: result, extension, size } };
+            console.log({ data, payloads });
+            setLoading((prev) => ({ ...prev, [1]: true }));
+            await eventActions.importData(payloads)
+                .then((response) => {
+                    console.log({ response });
+                    setNotifier({ type: "success", description: response.message });
+                    handleCancelModalImport();
+                    eventTableRef.current?.reload();
+                })
+                .catch((error) => setNotifier({ type: "error", description: error?.message }))
+                .finally(() => setLoading((prev) => ({ ...prev, [1]: false })));
+        } else {
+            setNotifier({ type: "warning", description: "Invalid file input" });
+        }
+    }
+
+    const triggerImportData = (/** @type {string} */ id) => {
+        if (id) {
+            importDataForm.setFieldValue("id", id);
+            setModalImportOpen(true);
+        }
     }
 
     return (
@@ -316,6 +353,57 @@ export default function AdminDashboard() {
 
             </Modal>
             {/* Modal Edit Peserta */}
+
+            {/* Modal Import Data */}
+            <Modal
+                title="Import Data"
+                open={modalImportOpen}
+                closeIcon={null}
+                maskClosable={false}
+                loading={loading?.[1] ?? false}
+                onCancel={handleCancelModalImport}
+                onOk={handleOkModalImport}
+            >
+                <Form
+                    name="importDataForm"
+                    form={importDataForm}
+                    labelCol={{ span: 24 }}
+                    autoComplete="off"
+                    labelAlign="left"
+                    labelWrap
+                    className="!space-y-1 !my-6"
+                    onFinish={submitFormImportData}
+                >
+                    <Form.Item
+                        name={"id"}
+                        className="!hidden"
+                        rules={formValidator.saveEvents.id}
+                    >
+                        <Input />
+                    </Form.Item>
+
+                    <Form.Item
+                        name={"file"}
+                        rules={[{ required: true, message: "File cannot be empty" }]}
+                        label="File"
+                        className="py-0"
+                    >
+                        <Upload
+                            listType="text"
+                            maxCount={1}
+                            accept=".xlsx"
+                            beforeUpload={() => { return false }}
+                            onRemove={() => importDataForm.setFieldValue("file", undefined)}
+                        >
+                            <Button variant="filled" color="volcano">Upload File</Button>
+                        </Upload>
+
+                    </Form.Item>
+
+                </Form>
+
+            </Modal>
+            {/* Modal Import Data */}
 
             <AdminContainer>
                 <div className="flex flex-col !space-y-4">

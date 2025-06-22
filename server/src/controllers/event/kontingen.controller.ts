@@ -41,7 +41,7 @@ const saveKontingen = async (req: Request, res: Response) => {
 
 const deleteKontingen = async (req: Request, res: Response) => {
     try {
-        const id: string = req.body.id;
+        const { id }: { id: string } = req.body;
         const response = await eventKontingenRepository.remove(id);
         return sendResponse(res, response, "Success");
     } catch (error: any) {
@@ -54,7 +54,7 @@ const deleteKontingen = async (req: Request, res: Response) => {
 
 const getKontingenByEvent = async (req: Request, res: Response) => {
     try {
-        const eventId: string = req.body.eventId;
+        const { eventId }: { eventId: string } = req.body;
         const response = await eventKontingenRepository.getByEvent(eventId);
 
         return sendResponse(res, response, "Data Loaded");

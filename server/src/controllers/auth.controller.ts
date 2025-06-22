@@ -19,7 +19,7 @@ const login = async (req: Request, res: Response) => {
 
 const logout = async (req: Request, res: Response) => {
     try {
-        const id: string = req.body.id;
+        const { id }: { id: string } = req.body;
         const response = await authRepository.logout(id);
 
         return sendResponse(res, response, "You are logged out");
@@ -33,7 +33,7 @@ const logout = async (req: Request, res: Response) => {
 
 const terminateSession = async (req: Request, res: Response) => {
     try {
-        const id: string = req.body.id;
+        const { id }: { id: string } = req.body;
         const response = await authRepository.terminateSession(id);
 
         return sendResponse(res, response, "Success");
