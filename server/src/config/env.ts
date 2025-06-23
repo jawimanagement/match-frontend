@@ -28,5 +28,23 @@ export const ENV = {
         USER: process.env.DEWAN_DB_USER,
         PASS: process.env.DEWAN_DB_PASS,
         NAME: process.env.DEWAN_DB_NAME,
+    },
+    KATEGORI: {
+        TANDING: process.env.TANDING,
+        TANDING_PEMASALAN: process.env.TANDING_PEMASALAN,
+        JURUS_BAKU: process.env.JURUS_BAKU,
+        GANDA: process.env.GANDA,
+        SOLO: process.env.SOLO,
+        TUNGGAL: process.env.TUNGGAL,
+        TUNGGAL_BERSENJATA: process.env.TUNGGAL_BERSENJATA,
+        TUNGGAL_TANGAN_KOSONG: process.env.TUNGGAL_TANGAN_KOSONG,
+        REGU: process.env.REGU,
+        TUNGGAL_PEMASALAN: process.env.TUNGGAL_PEMASALAN,
+        GANDA_PEMASALAN: process.env.GANDA_PEMASALAN,
+        REGU_PEMASALAN: process.env.REGU_PEMASALAN,
+        SOLO_PEMASALAN: process.env.SOLO_PEMASALAN,
+        FESTIVAL_PERORANGAN: process.env.FESTIVAL_PERORANGAN,
+        FESTIVAL_BERPASANGAN: process.env.FESTIVAL_BERPASANGAN,
+        FESTIVAL_BERKELOMPOK: process.env.FESTIVAL_BERKELOMPOK,
     }
 };

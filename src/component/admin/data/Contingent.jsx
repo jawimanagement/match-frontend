@@ -4,8 +4,8 @@ import DataTable from "@/component/ui/DataTable";
 import { useApp } from "@/hooks/appStore";
 import formValidator from "@/models/utils";
 import { ucFirst } from "@/utils/globals";
-import { DeleteFilled, EditFilled } from "@ant-design/icons";
-import { Button, Form, Input, Modal, Select, Space, Switch, Tag } from "antd";
+import { DeleteFilled, DeleteOutlined, EditFilled, EditOutlined, MoreOutlined } from "@ant-design/icons";
+import { Button, Dropdown, Form, Input, Modal, Select, Space, Switch, Tag } from "antd";
 import React, { useRef } from "react";
 
 export default function Contingent() {
@@ -68,13 +68,12 @@ export default function Contingent() {
             title: "Action",
             key: "action",
             fixed: "right", //
-            render: (_, data) => (
-                <>
-                    <Space size={"large"} className="!justify-center">
-                        {/* <EyeFilled style={{ fontSize: 18 }} className="!text-green-600/70 !cursor-pointer" /> */}
-                        <EditFilled style={{ fontSize: 18 }} onClick={() => handleEditButton(data)} className="!text-blue-600 !cursor-pointer" />
-                        <DeleteFilled
-                            onClick={() => {
+            render: (_, data) => {
+                const dMenu = {
+                    items: [
+                        { key: "edit", label: <div onClick={() => handleEditButton(data)}><EditOutlined /> Edit</div> },
+                        {
+                            key: "delete", label: <div onClick={() => {
                                 Modal.confirm({
                                     title: "WARNING",
                                     content: "Anda yakin ingin menghapus data ini?",
@@ -87,13 +86,27 @@ export default function Contingent() {
                                         </>
                                     )
                                 })
-                            }}
-                            style={{ fontSize: 18 }}
-                            className="!text-red-600 !cursor-pointer"
-                        />
-                    </Space>
-                </>
-            ),
+                            }} className="text-red-500"><DeleteOutlined /> Delete</div>
+                        },
+                    ],
+                }
+                return (
+                    <>
+                        <Space size={"large"} className="!justify-center">
+                            {/* <EyeFilled style={{ fontSize: 18 }} className="!text-green-600/70 !cursor-pointer" /> */}
+                            <Dropdown
+                                trigger={["click"]}
+                                placement="bottomLeft"
+                                menu={dMenu}
+                            >
+                                <Button variant="text" type="text" color="default">
+                                    <MoreOutlined className="!rotate-90" />
+                                </Button>
+                            </Dropdown>
+                        </Space>
+                    </>
+                )
+            },
             width: 100,
         }
     ];

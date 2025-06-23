@@ -6,6 +6,11 @@ export interface ColumnDefs {
     name: string;
 }
 
+export interface FilterProps {
+    column: string;
+    value: string;
+}
+
 export interface DataTableRequest {
     limit: number;
     offset: number;
@@ -14,4 +19,5 @@ export interface DataTableRequest {
         value: string;
     },
     columns: ColumnDefs[],
+    filter?: FilterProps[],
 }

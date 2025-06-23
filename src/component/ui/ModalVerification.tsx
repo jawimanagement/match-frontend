@@ -18,7 +18,7 @@ export default function ModalVerificaton(params: ModalVerificationProps) {
             footer={null}
             centered
             className="!w-4xl"
-            onClose={params.handleModalClose}
+            onCancel={params.handleModalClose}
             getContainer={() => document.getElementById("fullScreenRoot")}
         >
             <div className="flex flex-col space-y-[50px] justify-center items-center !py-5">

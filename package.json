@@ -21,7 +21,6 @@
     "react-countup": "^6.5.3",
     "react-dom": "^18.1.0",
     "react-router-dom": "^7.5.2",
-    "react-tournament-bracket": "^0.2.4",
     "react-tournament-brackets": "^1.0.41",
     "reconnecting-websocket": "^4.4.0",
     "tailwindcss": "^4.1.4",

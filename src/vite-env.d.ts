@@ -6,6 +6,26 @@ interface ImportMetaEnv {
     readonly VITE_SITE_DESCRIPTION: string;
     readonly VITE_APP_VERSION: string;
     readonly VITE_ADMIN_API_URL: string;
+    readonly KATEGORI_TANDING_ID: string;
+    readonly KATEGORI_TANDING_CHAMPIONSHIP: string;
+    readonly KATEGORI_JURUS_BAKU: string;
+    readonly KATEGORI_GANDA_ID: string;
+    readonly KATEGORI_GANDA_ID: string;
+    readonly KATEGORI_SOLO_ID: string;
+    readonly KATEGORI_TUNGGAL_ID: string;
+    readonly KATEGORI_TUNGGAL_BERSENJATA: string;
+    readonly KATEGORI_TUNGGAL_TANGAN_KOSONG: string;
+    readonly KATEGORI_REGU_ID: string;
+    readonly GOLONGAN_USIA_DINI: string;
+    readonly GOLONGAN_PRA_REMAJA: string;
+    readonly KATEGORI_TUNGGAL_PEMASALAN: string;
+    readonly KATEGORI_GANDA_PEMASALAN: string;
+    readonly KATEGORI_REGU_PEMASALAN: string;
+    readonly KATEGORI_SOLO_PEMASALAN: string;
+    readonly KATEGORI_FESTIVAL_PERORANGAN: string;
+    readonly KATEGORI_FESTIVAL_PERORANGAN: string;
+    readonly KATEGORI_FESTIVAL_BERPASANGAN: string;
+    readonly KATEGORI_FESTIVAL_BERKELOMPOK: string;
 }
 
 interface ImportMeta {

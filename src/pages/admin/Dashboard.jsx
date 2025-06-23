@@ -1,7 +1,7 @@
 import React from "react";
 import { Card, Avatar, Tag, Space, Dropdown, Button, Modal, Form, Input, DatePicker, Upload } from "antd";
 import AdminContainer from "../../component/extends/AdminContainer";
-import { AreaChartOutlined, ArrowUpOutlined, BookOutlined, DeleteOutlined, EditOutlined, ImportOutlined, MoreOutlined, PoweroffOutlined, TagOutlined, UndoOutlined, UsergroupAddOutlined } from "@ant-design/icons";
+import { AreaChartOutlined, ArrowUpOutlined, BookOutlined, DeleteOutlined, EditOutlined, ImportOutlined, MoreOutlined, PoweroffOutlined, SettingOutlined, TagOutlined, UndoOutlined, UsergroupAddOutlined } from "@ant-design/icons";
 import CountUp from "react-countup";
 import DataTable from "@/component/ui/DataTable";
 import { convertDateToISOString, convertISODate, readFileAsBase64, ucFirst } from "@/utils/globals";
@@ -51,6 +51,7 @@ export default function AdminDashboard() {
         );
     };
 
+    /** @type {React.MutableRefObject<import("@/component/ui/DataTable").DataTableRef | null>} */
     const authTableRef = React.useRef(null);
 
     const terminate = async (/** @type {string} */ id) => {
@@ -86,6 +87,7 @@ export default function AdminDashboard() {
             alias: "user_login.arena",
             searchable: true,
             render: value => <Tag color={value === null ? "volcano" : "green"}>{value === null ? "-" : value}</Tag>,
+            width: 100,
         },
         {
             title: 'Time',
@@ -93,7 +95,8 @@ export default function AdminDashboard() {
             // sorter: () => { },
             // alias: "peserta.name",
             searchable: false,
-            render: (/** @type {string} */ value) => convertISODate(value)
+            render: (/** @type {string} */ value) => convertISODate(value),
+            width: 300,
         },
         {
             title: "Action",
@@ -123,6 +126,7 @@ export default function AdminDashboard() {
         }
     ];
 
+    /** @type {React.MutableRefObject<import("@/component/ui/DataTable").DataTableRef | null>} */
     const eventTableRef = React.useRef(null);
 
     const handleEditEvent = async (/** @type {string} */ id) => {
@@ -196,6 +200,10 @@ export default function AdminDashboard() {
                                     {
                                         key: "edit",
                                         label: <div onClick={() => handleEditEvent(data.id)}><EditOutlined /> Edit</div>,
+                                    },
+                                    {
+                                        key: "settings",
+                                        label: <div onClick={() => handleEditEvent(data.id)}><SettingOutlined /> Settings</div>,
                                     },
                                     {
                                         key: "reset",
@@ -278,6 +286,7 @@ export default function AdminDashboard() {
 
     return (
         <>
+
             {/* Modal Edit Peserta */}
             <Modal
                 open={modalEditOpen}

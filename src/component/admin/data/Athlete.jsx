@@ -9,7 +9,7 @@ import DataTable from "@/component/ui/DataTable";
 import { useApp } from "@/hooks/appStore";
 import formValidator from "@/models/utils";
 import { ucFirst } from "@/utils/globals";
-import { MoreOutlined, QuestionCircleFilled } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, MoreOutlined, QuestionCircleFilled, SyncOutlined, UsergroupAddOutlined } from "@ant-design/icons";
 import { Button, Dropdown, Form, Input, Modal, Select, Skeleton, Space, Switch, Tag, Tooltip } from "antd";
 import React, { useRef } from "react";
 
@@ -23,6 +23,7 @@ export default function Athlete() {
     const [kategori, setKategori] = React.useState([]);
     const [kontingen, setKontingen] = React.useState([]);
     const [kelas, setKelas] = React.useState([]);
+    /** @type {React.MutableRefObject<import("@/component/ui/DataTable").DataTableRef | null>} */
     const tableRef = useRef(null);
     const [form] = Form.useForm();
     const [modalTeamsOpen, setModalTeamsOpen] = React.useState(false);
@@ -36,7 +37,7 @@ export default function Athlete() {
         setLoading((prev) => ({ ...prev, [0]: true }));
         await pesertaActions.info(id)
             .catch((error) => setNotifier({ type: "error", description: error?.message }))
-            .then(async (response) => {
+            .then(async (/** @type {import("@/api/action/admin/utils").DataResponse} */ response) => {
                 form.setFieldsValue({
                     id: response.data.id,
                     genderId: response.data.gender_id,
@@ -59,7 +60,7 @@ export default function Athlete() {
     const handleDeleteData = async (/** @type {string} */ id) => {
         await pesertaActions.remove(id)
             .catch((error) => setNotifier({ type: "error", description: error?.message }))
-            .then((response) => {
+            .then((/** @type {import("@/api/action/admin/utils").DataResponse} */ response) => {
                 setNotifier({ type: "success", description: response.message });
                 tableRef.current?.reload();
             });
@@ -83,7 +84,7 @@ export default function Athlete() {
                 setNotifier({ type: "error", description: error?.message });
                 setModalTeamsOpen(false);
             })
-            .then((response) => {
+            .then((/** @type {import("@/api/action/admin/utils").DataResponse} */ response) => {
                 setMemberOptions(Array.from(response.data.athletes).map(item => ({
                     value: item.id,
                     label: item.name,
@@ -162,7 +163,7 @@ export default function Athlete() {
             render: (_, data) => {
                 const dMenu = {
                     items: [
-                        { key: "edit", label: <div onClick={() => handleEditButton(data.id)}>Edit</div> },
+                        { key: "edit", label: <div onClick={() => handleEditButton(data.id)}><EditOutlined /> Edit</div> },
                         {
                             key: "delete", label: <div onClick={() => {
                                 Modal.confirm({
@@ -177,10 +178,10 @@ export default function Athlete() {
                                         </>
                                     )
                                 })
-                            }} className="text-red-500">Delete</div>
+                            }} className="text-red-500"><DeleteOutlined /> Delete</div>
                         },
-                        { key: "updateGroupId", label: <div onClick={() => handleUpdateGroupID(data.id)}>Update Group ID</div> },
-                        { key: "updateTeamMembers", label: <div onClick={() => handleUpdateTeamMembers(data.id)}>Update Team Members</div> },
+                        { key: "updateGroupId", label: <div onClick={() => handleUpdateGroupID(data.id)}><SyncOutlined /> Update Group ID</div> },
+                        { key: "updateTeamMembers", label: <div onClick={() => handleUpdateTeamMembers(data.id)}><UsergroupAddOutlined /> Update Team Members</div> },
                     ],
                 }
                 return (
@@ -340,9 +341,140 @@ export default function Athlete() {
 
     }
 
+    const [modalFilterOpen, setModalFilterOpen] = React.useState(false);
+
+    const [filterForm] = Form.useForm();
+
+    const handleOkModalFilter = () => filterForm.submit();
+
+    const handleResetFilters = () => filterForm.resetFields();
+
+    const handleSubmitFilterForm = (/** @type {{ [s: string]: any; } | ArrayLike<any>} */ data) => {
+        const payloads = Object.entries(data).filter(([_, value]) => typeof value !== "undefined").map(([column, value]) => ({ column, value }));
+
+        console.log({ payloads });
+
+        tableRef.current.filter(payloads);
+        setModalFilterOpen(false);
+    }
+
     return (
         <>
 
+            {/* Modal Filters */}
+            <Modal
+                open={modalFilterOpen}
+                title="More filters"
+                onCancel={() => setModalFilterOpen(false)}
+                footer={[
+                    <Button key={"reset"} onClick={handleResetFilters} variant="outlined" color="default">
+                        Reset
+                    </Button>,
+                    <Button key={"apply"} onClick={handleOkModalFilter} variant="solid" color="primary">
+                        Apply
+                    </Button>,
+                ]}
+                centered
+            >
+                <Form
+                    name="filterForm"
+                    form={filterForm}
+                    labelCol={{ span: 24 }}
+                    autoComplete="off"
+                    labelAlign="left"
+                    labelWrap
+                    // className="!space-y-1"
+                    onFinish={handleSubmitFilterForm}
+                >
+                    <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-x-4 my-4 !gap-y-0">
+                        <Form.Item
+                            name={"event_detail.kategori_id"}
+                            label="Category"
+                            className="py-0 !mb-2"
+                        >
+
+                            <Select
+                                filterOption={(input, option) => {
+                                    var _a;
+                                    return (
+                                        (_a = option === null || option === void 0 ? void 0 : option.label) !== null &&
+                                            _a !== void 0
+                                            ? _a
+                                            : ''
+                                    )
+                                        .toLowerCase()
+                                        .includes(input.toLowerCase());
+                                }}
+                                showSearch
+                                options={kategori}
+                                placeholder="Select Category"
+                                allowClear />
+                        </Form.Item>
+
+                        <Form.Item
+                            name={"peserta.gender_id"}
+                            label="Gender"
+                            className="py-0 !mb-2"
+                        >
+
+                            <Select
+                                options={gender}
+                                placeholder="Select Gender"
+                                allowClear />
+                        </Form.Item>
+
+                        <Form.Item
+                            name={"event_detail.golongan_id"}
+                            label="Group"
+                            className="py-0 !mb-2"
+                        >
+
+                            <Select
+                                filterOption={(input, option) => {
+                                    var _a;
+                                    return (
+                                        (_a = option === null || option === void 0 ? void 0 : option.label) !== null &&
+                                            _a !== void 0
+                                            ? _a
+                                            : ''
+                                    )
+                                        .toLowerCase()
+                                        .includes(input.toLowerCase());
+                                }}
+                                showSearch
+                                options={golongan}
+                                placeholder="Select Group"
+                                allowClear />
+                        </Form.Item>
+
+                        <Form.Item
+                            name={"event_detail.kelas_id"}
+                            label="Class"
+                            className="py-0 !mb-2"
+                        >
+
+                            <Select
+                                filterOption={(input, option) => {
+                                    var _a;
+                                    return (
+                                        (_a = option === null || option === void 0 ? void 0 : option.label) !== null &&
+                                            _a !== void 0
+                                            ? _a
+                                            : ''
+                                    )
+                                        .toLowerCase()
+                                        .includes(input.toLowerCase());
+                                }}
+                                showSearch
+                                options={kelas}
+                                placeholder="Select Class"
+                                allowClear />
+                        </Form.Item>
+                    </div>
+                </Form>
+
+            </Modal>
+            {/* Modal Filters */}
             {/* Modal Teams */}
             <Modal
                 title="Update Team Members"
@@ -444,7 +576,22 @@ export default function Athlete() {
                             label="Contingent"
                             className="py-0 w-full !mb-0"
                         >
-                            {loading?.[6] ? <Skeleton.Input active /> : <Select options={kontingen} placeholder="Select Contingent" allowClear />}
+                            {loading?.[6] ? <Skeleton.Input active /> : <Select
+                                filterOption={(input, option) => {
+                                    var _a;
+                                    return (
+                                        (_a = option === null || option === void 0 ? void 0 : option.label) !== null &&
+                                            _a !== void 0
+                                            ? _a
+                                            : ''
+                                    )
+                                        .toLowerCase()
+                                        .includes(input.toLowerCase());
+                                }}
+                                showSearch
+                                options={kontingen}
+                                placeholder="Select Contingent"
+                                allowClear />}
                         </Form.Item>
                     </div>
 
@@ -464,7 +611,21 @@ export default function Athlete() {
                             label="Group"
                             className="py-0 w-full !mb-0"
                         >
-                            {loading?.[3] ? <Skeleton.Input active /> : <Select options={golongan} placeholder="Select Golongan" allowClear />}
+                            {loading?.[3] ? <Skeleton.Input active /> : <Select
+                                filterOption={(input, option) => {
+                                    var _a;
+                                    return (
+                                        (_a = option === null || option === void 0 ? void 0 : option.label) !== null &&
+                                            _a !== void 0
+                                            ? _a
+                                            : ''
+                                    )
+                                        .toLowerCase()
+                                        .includes(input.toLowerCase());
+                                }}
+                                showSearch
+                                options={golongan}
+                                placeholder="Select Golongan" allowClear />}
                         </Form.Item>
                     </div>
 
@@ -475,7 +636,22 @@ export default function Athlete() {
                             label="Category"
                             className="py-0 w-full !mb-0"
                         >
-                            {loading?.[4] ? <Skeleton.Input active /> : <Select options={kategori} placeholder="Select Kategori" allowClear />}
+                            {loading?.[4] ? <Skeleton.Input active /> : <Select
+                                filterOption={(input, option) => {
+                                    var _a;
+                                    return (
+                                        (_a = option === null || option === void 0 ? void 0 : option.label) !== null &&
+                                            _a !== void 0
+                                            ? _a
+                                            : ''
+                                    )
+                                        .toLowerCase()
+                                        .includes(input.toLowerCase());
+                                }}
+                                showSearch
+                                options={kategori}
+                                placeholder="Select Kategori"
+                                allowClear />}
                         </Form.Item>
 
                         <Form.Item
@@ -484,7 +660,22 @@ export default function Athlete() {
                             label="Class"
                             className="py-0 w-full !mb-0"
                         >
-                            {loading?.[4] ? <Skeleton.Input active /> : <Select options={kelas} placeholder="Select Kelas" allowClear />}
+                            {loading?.[4] ? <Skeleton.Input active /> : <Select
+                                filterOption={(input, option) => {
+                                    var _a;
+                                    return (
+                                        (_a = option === null || option === void 0 ? void 0 : option.label) !== null &&
+                                            _a !== void 0
+                                            ? _a
+                                            : ''
+                                    )
+                                        .toLowerCase()
+                                        .includes(input.toLowerCase());
+                                }}
+                                showSearch
+                                options={kelas}
+                                placeholder="Select Kelas"
+                                allowClear />}
                         </Form.Item>
                     </div>
 
@@ -502,7 +693,7 @@ export default function Athlete() {
             </Modal>
             {/* Modal Save */}
 
-            <DataTable addNewDataButton={<Button variant="solid" color="volcano" onClick={() => setModalOpen(true)}>Add data</Button>} columns={columns} ref={tableRef} apiPath="/event/peserta/list" showNumbering />
+            <DataTable filterFunction={() => setModalFilterOpen(true)} addNewDataButton={<Button variant="solid" color="volcano" onClick={() => setModalOpen(true)}>Add data</Button>} columns={columns} ref={tableRef} apiPath="/event/peserta/list" showNumbering />
         </>
     )
 }

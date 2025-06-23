@@ -45,25 +45,29 @@ function AdminLogin() {
                     autoComplete="off"
                     onFinish={submitForm}
                     form={form}
+                    labelCol={{ span: 24 }}
+                    className="!space-y-2"
                 >
 
                     <Form.Item
                         name={"username"}
                         label="Username"
                         rules={[{ required: true, message: "Please input your username" }]}
+                        className="py-0"
                     >
-                        <Input placeholder="Username or email" />
+                        <Input variant="underlined" placeholder="Username or email" />
                     </Form.Item>
 
                     <Form.Item
                         name={"password"}
                         label="Password"
                         rules={[{ required: true, message: "Please input your password" }]}
+                        className="py-0"
                     >
-                        <Input.Password placeholder="Password" />
+                        <Input.Password variant="underlined" placeholder="Password" />
                     </Form.Item>
 
-                    <Form.Item>
+                    <Form.Item className="!my-4">
                         <Button loading={loading} type="primary" htmlType="submit" className="w-full !font-bold">Login</Button>
                     </Form.Item>
 

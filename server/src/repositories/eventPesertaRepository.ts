@@ -56,6 +56,16 @@ const eventPesertaRepository = {
             }
         };
 
+        const applyFilters = (builder: any) => {
+            if (params?.filter && Array.isArray(params.filter)) {
+                for (let i = 0; i < params.filter.length; i++) {
+                    if (params.filter[i].column !== "" && params.filter[i].value !== "") {
+                        builder.where(params.filter[i].column, "=", params.filter[i].value);
+                    }
+                }
+            }
+        }
+
         let sortDir = "";
         let sortColumn = "";
 
@@ -76,9 +86,13 @@ const eventPesertaRepository = {
             .innerJoin("event_detail", "event_detail.id", "event_peserta.event_detail_id")
             .innerJoin("kategori", "kategori.id", "event_detail.kategori_id");
         countQuery.where((builder) => applySearchFilter(builder));
+        countQuery.where((builder) => applyFilters(builder));
 
         // Apply same filters to main query
         baseQuery.where((builder) => applySearchFilter(builder));
+
+        // Apply same filters to main query
+        baseQuery.where((builder) => applyFilters(builder));
 
         // Now apply pagination to baseQuery
         baseQuery.limit(params.limit).offset(params.offset);
@@ -88,7 +102,7 @@ const eventPesertaRepository = {
 
         const list = await baseQuery;
 
-        return { list, total };
+        return { list, total, query: baseQuery.toQuery() };
     },
 
     async info(id: string) {

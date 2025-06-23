@@ -1,21 +1,12 @@
 import { Request, Response } from "express";
 import { sendError, sendResponse } from "../../utils/response";
 import eventKontingenRepository from "../../repositories/eventKontingenRepository";
-import { ColumnDefs, DataTableRequest } from "../../utils/datatable";
+import { DataTableRequest } from "../../utils/datatable";
 import { EventKontingen } from "../../domain/EventKontingen";
 
 const getListKontingen = async (req: Request, res: Response) => {
     try {
-        const dataTableRequest: DataTableRequest = {
-            limit: Number(req.body.limit) || 10,
-            offset: Number(req.body.offset) || 0,
-            search: typeof req.body.search.value === 'string'
-                ? { column: req.body.search.column, value: req.body.search.value }
-                : { column: '', value: '' },
-            columns: Array.isArray(req.body.columns)
-                ? Array.from(req.body.columns) as ColumnDefs[] : [],
-            // Add other properties if DataTableRequest requires them
-        };
+        const dataTableRequest = req.body as DataTableRequest;
         const result = await eventKontingenRepository.list(dataTableRequest);
         return sendResponse(res, result, "Data Loaded");
     } catch (error: any) {

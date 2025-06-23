@@ -3,6 +3,9 @@ import AdminDashboard from "@/pages/admin/Dashboard";
 import Data from "@/pages/admin/Data";
 import AdminLogin from "@/pages/admin/login";
 import Lotting from "@/pages/admin/Lotting";
+import MVP from "@/pages/admin/MVP";
+import Schedules from "@/pages/admin/Schedules";
+import Winner from "@/pages/admin/Winner";
 import Dewan from "@/pages/dewan";
 import Home from "@/pages/home";
 import InitApp from "@/pages/init";
@@ -48,6 +51,9 @@ const adminRoutes: RoutesProps[] = [
     { path: "dashboard", component: AdminDashboard, title: "Dashboard", useHeader: true, isAdmin: true },
     { path: "data", component: Data, title: "Data", useHeader: true, isAdmin: true },
     { path: "lotting", component: Lotting, title: "Lotting", useHeader: true, isAdmin: true },
+    { path: "mvp", component: MVP, title: "MVP", useHeader: true, isAdmin: true },
+    { path: "schedule", component: Schedules, title: "Schedule", useHeader: true, isAdmin: true },
+    { path: "winner", component: Winner, title: "Winner", useHeader: true, isAdmin: true },
 ].map(route => ({
     ...route,
     path: `/admin/${route.path}`,

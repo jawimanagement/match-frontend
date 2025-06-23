@@ -2,7 +2,7 @@ import React, { useState, useEffect, forwardRef, useImperativeHandle, useRef } f
 import { Table, Input, Button, Select, Flex, Skeleton } from 'antd';
 import { useApp } from '@/hooks/appStore';
 import { ColumnsType } from 'antd/es/table';
-import { MinusCircleOutlined, PlusCircleOutlined, SyncOutlined } from '@ant-design/icons';
+import { FilterFilled, MinusCircleOutlined, PlusCircleOutlined, SyncOutlined } from '@ant-design/icons';
 import getAdminApiInstance from '@/api/admin.apiClient';
 import { useLocation } from 'react-router-dom';
 
@@ -46,8 +46,14 @@ type DataTableProps = {
     expandable?: boolean;
     expandOptions?: {
         apiCall: (params?: any) => Promise<any>,
-    }
+    },
+    filterFunction?: () => void;
 }
+
+export type DataTableRef = {
+    reload: () => void;
+    filter: (value: { column: string; value: string }[]) => void;
+};
 
 type DataTablePayloads = {
     limit: number;
@@ -56,10 +62,14 @@ type DataTablePayloads = {
     search: {
         column: string;
         value: string;
-    }
+    },
+    filter?: {
+        column: string;
+        value: string;
+    }[]
 }
 
-const DataTable = forwardRef(({ apiPath, columns, defaultPageSize = 10, addNewDataButton = null, extra = [], scroll = true, afterFirstLoad, showNumbering = false, numberingTitle = "No", expandable = false, expandOptions }: DataTableProps, ref: React.ForwardedRef<unknown>) => {
+const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, defaultPageSize = 10, addNewDataButton = null, extra = [], scroll = true, afterFirstLoad, showNumbering = false, numberingTitle = "No", expandable = false, expandOptions, filterFunction }, ref) => {
     const [data, setData] = useState<any[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
     const [pagination, setPagination] = useState({ current: 1, pageSize: defaultPageSize, total: 0 });
@@ -290,6 +300,12 @@ const DataTable = forwardRef(({ apiPath, columns, defaultPageSize = 10, addNewDa
         reload: () => {
             fetchData(payloadsRef.current);
         },
+        filter: (value: { column: string, value: string }[]) => {
+            const newPayloads: DataTablePayloads = { ...payloads, filter: value, offset: 0 };
+            setPagination((prev) => ({ ...prev, current: 1 }));
+            seetPayloads(newPayloads);
+            fetchData(newPayloads);
+        }
     }));
 
     const filteredData = data.filter((item) => {
@@ -338,27 +354,40 @@ const DataTable = forwardRef(({ apiPath, columns, defaultPageSize = 10, addNewDa
 
                 <div className='flex flex-col md:!flex-row !space-x-2 !space-y-2 md:!space-y-0 justify-center md:!items-center mb-2 md:!ml-auto'>
 
-                    <Input
-                        allowClear
-                        placeholder="Type and press Enter"
-                        onKeyDown={(e: any) => handleSearch(e)}
-                        onClear={() => setSearchText("")}
-                        onChange={(e: any) => setSearchText(e.target.value)}
-                        className='md:!w-[200px]'
-                    />
-
                     {columnItems.filter(item => item?.searchable === true).length > 0 && (
-                        <Select
-                            onChange={setSearchFilter}
+                        <Input
                             allowClear
-                            className='md:!w-[150px]'
-                            placeholder={"Search Filter"}
-                            options={columnItems.filter(item => item?.searchable === true).map((item) => ({
-                                label: item.title,
-                                value: item?.alias || item.dataIndex,
-                            }))}
+                            placeholder="Type and press Enter"
+                            onKeyDown={(e: any) => handleSearch(e)}
+                            onClear={() => setSearchText("")}
+                            onChange={(e: any) => setSearchText(e.target.value)}
+                            className='md:!w-[200px]'
                         />
                     )}
+
+                    <div className='flex flex-row !space-x-2'>
+                        {columnItems.filter(item => item?.searchable === true).length > 0 && (
+                            <Select
+                                onChange={setSearchFilter}
+                                allowClear
+                                className='md:!w-[200px] w-full'
+                                placeholder={"Search Filter"}
+                                options={columnItems.filter(item => item?.searchable === true).map((item) => ({
+                                    label: item.title,
+                                    value: item?.alias || item.dataIndex,
+                                }))}
+                            />
+                        )}
+
+                        {/* {filterRender && React.createElement(filterRender)} */}
+
+                        {typeof filterFunction === "function" && (
+                            <Button onClick={filterFunction} variant="text" type="text" color="default">
+                                <FilterFilled />
+                            </Button>
+                        )}
+
+                    </div>
 
                 </div>
 
@@ -379,10 +408,10 @@ const DataTable = forwardRef(({ apiPath, columns, defaultPageSize = 10, addNewDa
                         ),
                     }))}
                     dataSource={[...pinnedData, ...unpinnedData]}
-                    pagination={{ ...pagination, hideOnSinglePage: false, showSizeChanger: true, position: ["bottomCenter"], showLessItems: true }}
+                    pagination={{ ...pagination, hideOnSinglePage: false, showSizeChanger: true, position: ["bottomCenter"], showLessItems: true, showTotal: (total, range) => `${range[0]} - ${range[1]} from ${total} data`, responsive: true }}
                     onChange={handleTableChange}
                     rowKey={(record: any) => record?.key || record?.id || record?._id}
-                    bordered={true}
+                    bordered={false}
                     scroll={scroll === true ? { x: 1200 } : {}}
                     showSorterTooltip={false}
                     ref={tableRef}
