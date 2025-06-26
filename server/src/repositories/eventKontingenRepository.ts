@@ -1,11 +1,14 @@
+import { Request } from "express";
 import { randomUUID } from "crypto";
 import { EventKontingen } from "../domain/EventKontingen";
 import jawiDB from "../services/knexJawiDB";
-import { DataTableRequest } from "../utils/datatable";
+import dataTableQuery, { DataTableRequest } from "../utils/datatable";
+import middleware from "../config/middleware";
 
 const eventKontingenRepository = {
-    async save(params: EventKontingen) {
+    async save(params: EventKontingen, req: Request) {
         try {
+            const user = await middleware.getInfoByToken(req);
             await jawiDB.transaction(async (trx) => {
                 if (params.id) {
                     await trx("event_kontingen")
@@ -14,6 +17,7 @@ const eventKontingenRepository = {
                         .update({
                             name: params.name,
                             status: params.status,
+                            updated_by: user.id,
                         });
                 } else {
                     const kontingenID = randomUUID();
@@ -29,6 +33,7 @@ const eventKontingenRepository = {
                         status: params.status,
                         event_id: params.eventId,
                         kontingen_id: kontingenID,
+                        created_by: user.id,
                     });
                 }
             })
@@ -53,26 +58,6 @@ const eventKontingenRepository = {
                 ) as athlete_count`),
             );
 
-        const applySearchFilter = (builder: any) => {
-            const searchValue = `%${params.search.value}%`;
-
-            if (params.search.value !== "") {
-                if (params.search.column !== "") {
-                    builder.where(params.search.column, "like", searchValue);
-                } else {
-                    params.columns.forEach((col, index) => {
-                        if (col.searchable) {
-                            if (index === 0) {
-                                builder.where(col.name, "like", searchValue);
-                            } else {
-                                builder.orWhere(col.name, "like", searchValue);
-                            }
-                        }
-                    });
-                }
-            }
-        };
-
         let sortDir = "";
         let sortColumn = "";
 
@@ -86,11 +71,13 @@ const eventKontingenRepository = {
         if (sortColumn !== "" && sortDir !== "") baseQuery.orderBy(sortColumn, sortDir);
 
         // Clone for total count with filter
-        const countQuery = jawiDB("event_kontingen").count({ total: "*" });
-        countQuery.where((builder) => applySearchFilter(builder));
+        const countQuery = jawiDB("event_kontingen")
+            .innerJoin("events", "events.id", "event_kontingen.event_id")
+            .count({ total: "*" });
+        countQuery.where((builder) => dataTableQuery.searchQuery(builder, params));
 
         // Apply same filters to main query
-        baseQuery.where((builder) => applySearchFilter(builder));
+        baseQuery.where((builder) => dataTableQuery.searchQuery(builder, params));
 
         // Now apply pagination to baseQuery
         baseQuery.limit(params.limit).offset(params.offset);

@@ -1,6 +1,42 @@
+import React from "react";
+import BattleSchedule from "@/component/admin/schedule/Battle";
+import PoolSchedule from "@/component/admin/schedule/Pool";
+import { useApp } from "@/hooks/appStore";
+import AdminContainer from "@/component/extends/AdminContainer";
+import { Card } from "antd";
+
 export default function Schedules() {
+    const selectedTabKeyIndex = 3;
+    const { selectedTabKeys, setSelectedTabKeys } = useApp();
+    /** @param {string} key */
+    const handleTabChange = key => setSelectedTabKeys({ ...selectedTabKeys, [selectedTabKeyIndex]: key });
+
+    const tabList = [
+        { label: "Battle", key: "battleSchedule" },
+        { label: "Pool", key: "poolSchedule" },
+    ];
+
+    const tabContents = {
+        "battleSchedule": <BattleSchedule />,
+        "poolSchedule": <PoolSchedule />,
+    };
+
+    React.useEffect(() => {
+        if (!selectedTabKeys || !selectedTabKeys?.[selectedTabKeyIndex]) {
+            setSelectedTabKeys({ ...selectedTabKeys, [selectedTabKeyIndex]: tabList[0].key }); //
+        }
+    }, []);
+
     return (
-        <>
-        </>
+        <AdminContainer>
+            <Card
+                tabProps={{ type: "card", style: { fontWeight: "bold" } }}
+                tabList={tabList}
+                activeTabKey={selectedTabKeys?.[selectedTabKeyIndex] ?? tabList[0].key}
+                onTabChange={handleTabChange}
+            >
+                {tabContents[selectedTabKeys?.[selectedTabKeyIndex]] ?? tabList[0].key}
+            </Card>
+        </AdminContainer>
     )
 }

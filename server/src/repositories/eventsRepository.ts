@@ -1,8 +1,11 @@
 import { randomUUID } from "crypto";
 import jawiDB from "../services/knexJawiDB"
-import { DataTableRequest } from "../utils/datatable";
+import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import ExcelJS from "exceljs"
 import { ENV } from "../config/env";
+import { Request } from "express";
+import middleware from "../config/middleware";
+import dayjs from "dayjs"
 
 export type EditEventParams = {
     arena: string;
@@ -45,36 +48,6 @@ const eventsRepository = {
                 ) as contingent_count`),
             );
 
-        const applySearchFilter = (builder: any) => {
-            const searchValue = `%${params.search.value}%`;
-
-            if (params.search.value !== "") {
-                if (params.search.column !== "") {
-                    builder.where(params.search.column, "like", searchValue);
-                } else {
-                    params.columns.forEach((col, index) => {
-                        if (col.searchable) {
-                            if (index === 0) {
-                                builder.where(col.name, "like", searchValue);
-                            } else {
-                                builder.orWhere(col.name, "like", searchValue);
-                            }
-                        }
-                    });
-                }
-            }
-        };
-
-        const applyFilters = (builder: any) => {
-            if (params?.filter && Array.isArray(params.filter)) {
-                for (let i = 0; i < params.filter.length; i++) {
-                    if (params.filter[i].column !== "" && params.filter[i].value !== "") {
-                        builder.where(params.filter[i].column, "=", params.filter[i].value);
-                    }
-                }
-            }
-        }
-
         let sortDir = "";
         let sortColumn = "";
 
@@ -88,14 +61,14 @@ const eventsRepository = {
         if (sortColumn !== "" && sortDir !== "") baseQuery.orderBy(sortColumn, sortDir);
 
         const countQuery = jawiDB("events").count({ total: "*" });
-        countQuery.where((builder) => applySearchFilter(builder));
-        countQuery.where((builder) => applyFilters(builder));
+        countQuery.where((builder) => dataTableQuery.searchQuery(builder, params));
+        countQuery.where((builder) => dataTableQuery.filtersQuery(builder, params));
 
         // Apply same filters to main query
-        baseQuery.where((builder) => applySearchFilter(builder));
+        baseQuery.where((builder) => dataTableQuery.filtersQuery(builder, params));
 
         // Apply same filters to main query
-        baseQuery.where((builder) => applyFilters(builder));
+        baseQuery.where((builder) => dataTableQuery.searchQuery(builder, params));
 
         // Now apply pagination to baseQuery
         baseQuery.limit(params.limit).offset(params.offset);
@@ -121,21 +94,25 @@ const eventsRepository = {
         }
     },
 
-    async update(params: EditEventParams) {
+    async update(params: EditEventParams, req: Request) {
         try {
+            const user = await middleware.getInfoByToken(req);
             const data = await jawiDB("events").select("id").where({ id: params.id }).first();
             const { name, arena, certificatePrefix: certificate_prefix, date } = params;
-            const date_start = data[0];
-            const date_end = data[1];
+            const date_start = dayjs(date[0]).format("YYYY-MM-DD");
+            const date_end = dayjs(date[1]).format("YYYY-MM-DD");
             if (data?.id) {
                 await jawiDB.transaction(async (trx) => {
-                    await trx("events").where({ id: params.id }).update({
+                    const update = trx("events").where({ id: params.id }).update({
                         name,
                         arena,
                         certificate_prefix,
                         date_start,
                         date_end,
+                        "updated_by": user.id,
                     });
+
+                    await update;
                 });
             } else {
                 throw new Error("Event not found");
@@ -195,7 +172,7 @@ const eventsRepository = {
         }
     },
 
-    async importData(params: ImportEventDataParams) {
+    async importData(params: ImportEventDataParams, req: Request) {
         try {
             const buffer = Buffer.from(params.file.content, "base64");
             const workBook = new ExcelJS.Workbook();
@@ -204,6 +181,7 @@ const eventsRepository = {
             const rows: any[] = [];
             let count: number = 0;
             let contingentCount: number = 0;
+            const user = await middleware.getInfoByToken(req);
 
             await jawiDB.transaction(async (trx) => {
                 worksheet.eachRow(async (row, rowNumber) => {
@@ -323,6 +301,7 @@ const eventsRepository = {
                                 gender_id: gender,
                                 kontingen_id: kontingenID,
                                 status: 1,
+                                "created_by": user.id,
                             });
                         } else {
                             pesertaID = pesertaData.id as string;
@@ -369,6 +348,7 @@ const eventsRepository = {
                                 max_babak: 3,
                                 min: matchDuration.min,
                                 sec: matchDuration.sec,
+                                "created_by": user.id,
                             })
                         } else {
                             eventDetailID = eventDetail.id as string;
@@ -407,6 +387,7 @@ const eventsRepository = {
                             group_id: groupID,
                             status: 1,
                             event_id: params.id,
+                            "created_by": user.id,
                         });
 
                         count++;

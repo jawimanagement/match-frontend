@@ -157,6 +157,7 @@ const AuthMiddleware = (params: RoutesProps): React.JSX.Element => {
                             />
                             <div className="flex flex-row justify-center items-center !space-x-2">
                                 <Dropdown
+                                    overlayClassName="!pt-4"
                                     trigger={["click"]}
                                     placement="bottomRight"
                                     className="!cursor-pointer"
@@ -180,6 +181,7 @@ const AuthMiddleware = (params: RoutesProps): React.JSX.Element => {
                                 </div> */}
 
                                 <Dropdown
+                                    overlayClassName="!pt-4"
                                     trigger={["click"]}
                                     placement="bottomRight"
                                     menu={userMenu}

@@ -32,6 +32,7 @@ export default function Lotting() {
         <AdminContainer>
             <Card
                 tabList={tabList}
+                tabProps={{ type: "card", style: { fontWeight: "bold" } }}
                 onTabChange={handleTabChange}
                 activeTabKey={selectedTabKeys?.[selectedTabKeyIndex] ?? tabList[0].key}
             >

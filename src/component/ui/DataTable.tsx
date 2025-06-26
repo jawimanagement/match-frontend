@@ -1,10 +1,11 @@
 import React, { useState, useEffect, forwardRef, useImperativeHandle, useRef } from 'react';
-import { Table, Input, Button, Select, Flex, Skeleton } from 'antd';
+import { Table, Input, Button, Select, Flex, Skeleton, Dropdown } from 'antd';
 import { useApp } from '@/hooks/appStore';
-import { ColumnsType } from 'antd/es/table';
+import { ColumnsType, TableProps } from 'antd/es/table';
 import { FilterFilled, MinusCircleOutlined, PlusCircleOutlined, SyncOutlined } from '@ant-design/icons';
 import getAdminApiInstance from '@/api/admin.apiClient';
 import { useLocation } from 'react-router-dom';
+import { randomLetter } from '@/utils/globals';
 
 const LoadingTable = ({ columns, rows = 10 }: { columns: any[], rows: number }) => {
     // Create dummy data with 'key' required by Ant Design Table
@@ -29,8 +30,13 @@ const LoadingTable = ({ columns, rows = 10 }: { columns: any[], rows: number }) 
 type ExtrasProps = {
     type: "excel" | "pdf" | "custom";
     color?: "primary" | "default" | "danger" | "blue" | "purple" | "cyan" | "green" | "magenta" | "pink" | "red" | "orange" | "yellow" | "volcano" | "geekblue" | "lime" | "gold" | undefined;
-    label?: string;
-    callback?: () => void | any;
+    label?: React.ReactNode;
+    callback?: () => void | Promise<any>;
+    loading?: boolean;
+    disabled?: boolean;
+    icon?: React.ReactNode;
+    extraType?: "button" | "dropdown";
+    dropdownItems?: ExtrasProps[];
 }
 
 type DataTableProps = {
@@ -48,11 +54,17 @@ type DataTableProps = {
         apiCall: (params?: any) => Promise<any>,
     },
     filterFunction?: () => void;
+    useCheckbox?: boolean;
+    pageSizeOptions?: number[];
+    onCheckboxChange?: (checkedKeys: React.Key[], checkedRows: any[]) => any;
+    fetchCallback?: () => void;
 }
 
 export type DataTableRef = {
     reload: () => void;
     filter: (value: { column: string; value: string }[]) => void;
+    getCheckedCell: () => React.Key[];
+    getCheckedRows: () => any[];
 };
 
 type DataTablePayloads = {
@@ -69,10 +81,10 @@ type DataTablePayloads = {
     }[]
 }
 
-const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, defaultPageSize = 10, addNewDataButton = null, extra = [], scroll = true, afterFirstLoad, showNumbering = false, numberingTitle = "No", expandable = false, expandOptions, filterFunction }, ref) => {
+const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, defaultPageSize = 10, addNewDataButton = null, extra = [], scroll = true, afterFirstLoad, showNumbering = false, numberingTitle = "No", expandable = false, expandOptions, filterFunction, useCheckbox = false, pageSizeOptions = [10, 25, 50, 100], onCheckboxChange, fetchCallback }, ref) => {
     const [data, setData] = useState<any[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
-    const [pagination, setPagination] = useState({ current: 1, pageSize: defaultPageSize, total: 0 });
+    const [pagination, setPagination] = useState({ current: 1, pageSize: defaultPageSize, total: 0, pageSizeOptions: pageSizeOptions });
     const [filters, setFilters] = useState<Object>({});
     const [searchText, setSearchText] = useState('');
     const [pinnedRows, setPinnedRows] = useState<any[]>([]);
@@ -93,9 +105,12 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
         }
     });
 
+    const [checkedKeys, setCheckedKeys] = React.useState<React.Key[]>([]);
+    const [checkedRows, setCheckedRows] = React.useState<any[]>([]);
+
     const location = useLocation();
 
-    const setShowToast = useApp((state) => state.setShowToast);
+    const setNotifier = useApp((state) => state.setNotifier);
 
     useEffect(() => {
         setCols(columns);
@@ -151,7 +166,7 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
                 setExpandedRow(response, record.id);
                 setExpandedRowData(prev => ({ ...prev, [record.id]: response.data }));
             } catch (error: any) {
-                setShowToast({ type: "error", message: error?.message });
+                setNotifier({ type: "error", description: error?.message });
             } finally {
                 setLoadingRows(prev => ({ ...prev, [record.id]: false }));
             }
@@ -189,9 +204,14 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
 
             /** should has something like total, totalFiltered */
             setPagination((prev) => ({ ...prev, total: response.data.data.total }));
+
+            if (fetchCallback && typeof fetchCallback === "function") fetchCallback();
+
+            setCheckedKeys([]);
+            setCheckedRows([]);
         } catch (error: any) {
             console.log({ error: error })
-            setShowToast({ type: "error", message: error });
+            setNotifier({ type: "error", description: error?.message || error });
         } finally {
             setLoading(false);
         }
@@ -258,10 +278,12 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
                     column: searchFilter,
                     value: searchText,
                 },
+                offset: 0,
             };
 
             setFilters({ ...filters, search: event.target.value });
             seetPayloads(updatedPayload);
+            setPagination((prev) => ({ ...prev, current: 1 }));
             fetchData(updatedPayload);
         }
     };
@@ -305,7 +327,9 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
             setPagination((prev) => ({ ...prev, current: 1 }));
             seetPayloads(newPayloads);
             fetchData(newPayloads);
-        }
+        },
+        getCheckedCell: () => checkedKeys,
+        getCheckedRows: () => checkedRows,
     }));
 
     const filteredData = data.filter((item) => {
@@ -343,10 +367,54 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
                     {addNewDataButton}
                     {extra.map(item => (
                         item.type === "custom" ? (
-                            <Button key={item.type} color={item?.color ?? "default"} onClick={item?.callback} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button>
+                            <>
+                                {item?.extraType === "dropdown" ? (
+                                    <Dropdown
+                                        trigger={["click"]}
+                                        key={randomLetter()}
+                                        menu={{
+                                            items: item?.dropdownItems?.map((dropdownItem: ExtrasProps) => ({
+                                                key: randomLetter(),
+                                                label: dropdownItem.label ?? dropdownItem.type.toUpperCase(),
+                                                icon: dropdownItem?.icon ?? null,
+                                                onClick: dropdownItem?.callback,
+                                                disabled: dropdownItem?.disabled ?? false,
+                                                loading: dropdownItem?.loading ?? false,
+                                                color: dropdownItem?.color ?? "default",
+                                            }))
+                                        }}
+                                    >
+                                        <Button disabled={item?.disabled ?? false} icon={item?.icon ?? null} loading={item?.loading ?? false} key={randomLetter()} color={item?.color ?? "default"} onClick={item?.callback} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button>
+                                    </Dropdown>
+                                ) : (
+                                    <Button disabled={item?.disabled ?? false} icon={item?.icon ?? null} loading={item?.loading ?? false} key={randomLetter()} color={item?.color ?? "default"} onClick={item?.callback} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button>
+                                )}
+                            </>
                         ) : (
                             <>
-                                {item.type === "excel" ? <Button key={item.type} color={item?.color ?? "primary"} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button> : <Button key={item.type} color={item?.color ?? "primary"} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button>}
+                                {item.extraType === "dropdown" ? (
+                                    <Dropdown
+                                        trigger={["click"]}
+                                        key={randomLetter()}
+                                        menu={{
+                                            items: item?.dropdownItems?.map((dropdownItem: ExtrasProps) => ({
+                                                key: randomLetter(),
+                                                label: dropdownItem.label ?? dropdownItem.type.toUpperCase(),
+                                                icon: dropdownItem?.icon ?? null,
+                                                onClick: dropdownItem?.callback,
+                                                disabled: dropdownItem?.disabled ?? false,
+                                                loading: dropdownItem?.loading ?? false,
+                                                color: dropdownItem?.color ?? "default",
+                                            }))
+                                        }}
+                                    >
+                                        <Button disabled={item?.disabled ?? false} icon={item?.icon ?? null} loading={item?.loading ?? false} key={randomLetter()} color={item?.color ?? "default"} onClick={item?.callback} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button>
+                                    </Dropdown>
+                                ) : (
+                                    <>
+                                        {item.type === "excel" ? <Button icon={item?.icon ?? null} disabled={item?.disabled ?? false} loading={item?.loading ?? false} key={item.type} color={item?.color ?? "primary"} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button> : <Button key={item.type} color={item?.color ?? "primary"} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button>}
+                                    </>
+                                )}
                             </>
                         )
                     ))}
@@ -392,7 +460,7 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
                 </div>
 
             </Flex>
-            {loading ? (<LoadingTable columns={columnItems} rows={10} />) : (
+            {loading ? (<LoadingTable columns={columnItems} rows={pagination.pageSize} />) : (
                 <Table
                     sticky={true}
                     key={0}
@@ -419,6 +487,21 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
                         onExpand: handleExpand,
                         expandIcon: (props) => loadingRows?.[props.record?.id] === true ? <SyncOutlined className='!mr-2' spin={true} /> : (props.record?.child > 0 && expandable === true ? (props.expanded === false ? <PlusCircleOutlined className='!mr-2' onClick={(e) => props.onExpand(props.record, e)} /> : <MinusCircleOutlined className='!mr-2' onClick={(e) => props.onExpand(props.record, e)} />) : null),
                     } : {}}
+                    rowSelection={useCheckbox ? {
+                        type: "checkbox",
+                        selectedRowKeys: checkedKeys, // ✅ bind the selection
+                        onChange: (selectedRowKeys, selectedRow) => {
+                            setCheckedRows(selectedRow);
+                            setCheckedKeys(selectedRowKeys);
+                            if (onCheckboxChange && typeof onCheckboxChange === "function") onCheckboxChange(selectedRowKeys, selectedRow);
+                        },
+                        getCheckboxProps: (record: any) => ({
+                            name: record.id,
+                            disabled: record?.disabled ?? false,
+                        }),
+                        fixed: true,
+                        columnWidth: 50,
+                    } : undefined}
                 // virtual
                 />
             )}

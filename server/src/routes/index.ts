@@ -8,6 +8,8 @@ import golonganRoutes from './golongan';
 import kelasRoutes from './kelas';
 import kategoriRoutes from './kategori';
 import authRoutes from './auth';
+import lottingRoutes from './lotting';
+import scheduleRoutes from './schedule';
 
 const router = Router();
 
@@ -20,5 +22,7 @@ router.use(genderRoutes);
 router.use(golonganRoutes);
 router.use(kelasRoutes);
 router.use(kategoriRoutes);
+router.use(lottingRoutes);
+router.use(scheduleRoutes);
 
 export default router;

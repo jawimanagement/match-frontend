@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { sendError } from '../utils/response';
 import authRepository from '../repositories/authRepository';
 import { ENV } from './env';
+import { User } from '../domain/User';
 
 const secret = ENV.JWT_SECRET;
 
@@ -51,9 +52,34 @@ const generateToken = (id: string, email: string) => {
     return token;
 }
 
+const getInfoByToken = async (req: Request): Promise<User> => {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+        const token = authHeader.split(' ')[1];
+
+        try {
+            const decoded: any = jwt.verify(token, secret as string);
+
+            // Find user in DB using decoded.id
+            const user = await authRepository.findByTokenAndID(token, decoded.id);
+
+            return user;
+        } catch (err: unknown) {
+            if (err instanceof Error) {
+                throw new Error(err?.message);
+            }
+
+            throw new Error("Unknown User");
+        }
+    } else {
+        throw new Error("Unauthorized: No token provided");
+    }
+}
+
 const middleware = {
     verifyToken,
     generateToken,
+    getInfoByToken,
 }
 
 export default middleware;

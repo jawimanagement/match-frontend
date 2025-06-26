@@ -4,7 +4,7 @@ import DataTable from "@/component/ui/DataTable";
 import { useApp } from "@/hooks/appStore";
 import formValidator from "@/models/utils";
 import { ucFirst } from "@/utils/globals";
-import { DeleteFilled, DeleteOutlined, EditFilled, EditOutlined, MoreOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, ExportOutlined, FileExcelOutlined, FilePdfOutlined, MoreOutlined, PlusCircleOutlined } from "@ant-design/icons";
 import { Button, Dropdown, Form, Input, Modal, Select, Space, Switch, Tag } from "antd";
 import React, { useRef } from "react";
 
@@ -209,7 +209,19 @@ export default function Contingent() {
                     </Form.Item>
                 </Form>
             </Modal>
-            <DataTable addNewDataButton={<Button variant="solid" color="volcano" onClick={() => setModalOpen(true)}>Add data</Button>} showNumbering columns={columns} ref={tableRef} apiPath="/event/kontingen/list" />
+            <DataTable
+                addNewDataButton={<Button icon={<PlusCircleOutlined />}
+                    variant="solid"
+                    color="volcano"
+                    onClick={() => setModalOpen(true)}>Add</Button>}
+                showNumbering
+                columns={columns}
+                ref={tableRef}
+                apiPath="/event/kontingen/list"
+                extra={[
+                    { type: "custom", label: "Export", extraType: "dropdown", dropdownItems: [{ type: "excel", label: "Excel", icon: <FileExcelOutlined /> }, { type: "pdf", label: "PDF", icon: <FilePdfOutlined /> }], icon: <ExportOutlined />, disabled: true }
+                ]}
+            />
         </>
     )
 }

@@ -139,7 +139,8 @@ export default function AdminDashboard() {
                     name: response.data.name,
                     certificatePrefix: response.data.certificate_prefix,
                     arena: response.data.arena,
-                    date: [dayjs(convertISODate(response.data.date_start)), dayjs(convertISODate(response.data.date_end))],
+                    date: [dayjs(convertISODate(response.data.date_start, false)), dayjs(convertISODate(response.data.date_end, false))],
+                    // date: [dayjs(response.data.date_start).format("YYYY-MM-DD"), dayjs(response.data.date_end).format("YYYY-MM-DD")],
                 });
             })
             .catch((error) => {
@@ -174,8 +175,8 @@ export default function AdminDashboard() {
                 return (
                     <>
                         <div className="flex flex-col !space-y-1">
-                            <div className="flex">Start : {convertISODate(data.date_start, false)}</div>
-                            <div className="flex">End : {convertISODate(data.date_end, false)}</div>
+                            <div className="flex">Start : {dayjs(data.date_start).format("DD MMM YYYY")}</div>
+                            <div className="flex">End : {dayjs(data.date_end).format("DD MMM YYYY")}</div>
                         </div>
                     </>
                 )
@@ -235,11 +236,12 @@ export default function AdminDashboard() {
 
     const submitFormEditEvent = async (/** @type {{ arena: string; certificatePrefix: string; date: any[]; id: string; name: string; }} */ data) => {
         const { date, name } = data;
-        data.name = ucFirst(name);
-        data.date[0] = convertDateToISOString(date[0].$d);
-        data.date[1] = convertDateToISOString(date[1].$d);
+        const payloads = { ...data };
+        payloads.name = ucFirst(name);
+        payloads.date[0] = dayjs(date[0].$d).format("YYYY-MM-DD");
+        payloads.date[1] = dayjs(date[1].$d).format("YYYY-MM-DD");
         setLoading((prev) => ({ ...prev, [0]: true }))
-        await eventActions.update(data)
+        await eventActions.update(payloads)
             .then((response) => {
                 setNotifier({ type: "success", description: response.message });
                 handleCancelModalEdit();

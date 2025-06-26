@@ -1,4 +1,4 @@
-import { BarChartOutlined, ControlOutlined, DatabaseOutlined, HomeOutlined, PieChartOutlined, ScheduleOutlined } from "@ant-design/icons";
+import { BarChartOutlined, ControlOutlined, DatabaseOutlined, HomeOutlined, PieChartOutlined, ScheduleOutlined, TrophyOutlined } from "@ant-design/icons";
 import { ReactNode } from "react";
 
 export const findMostDominatedValue = (verificationResult: { value: number | null }[]): number | null => {
@@ -50,12 +50,12 @@ export type AdminMenuProps = {
 }
 
 export const adminMenu: AdminMenuProps[] = [
-    { path: "dashboard", title: "Dashboard", icon: <HomeOutlined /> },
+    { path: "dashboard", title: "Dashboard", icon: <PieChartOutlined /> },
     { path: "data", title: "Data", icon: <DatabaseOutlined /> },
     { path: "lotting", title: "Lotting", icon: <ControlOutlined />, disabled: false },
     { path: "schedule", title: "Schedules", icon: <ScheduleOutlined />, disabled: false },
     { path: "mvp", title: "MVP", icon: <BarChartOutlined />, disabled: false },
-    { path: "winner", title: "Winner", icon: <PieChartOutlined />, disabled: false },
+    { path: "winner", title: "Winner", icon: <TrophyOutlined />, disabled: false },
 ].map(item => ({
     ...item,
     disabled: item.disabled ?? false,
@@ -101,7 +101,7 @@ export const convertISODate = (isoDate: string, showTime = true) => {
         year: 'numeric',
         ...(showTime ? time : {}),
         hour12: false,
-        timeZone: 'UTC'
+        // timeZone: 'UTC'
     };
 
     const formatted = new Intl.DateTimeFormat('en-GB', options).format(date);
@@ -147,3 +147,132 @@ export const readFileAsBase64 = (file: Blob): Promise<{ result: string, extensio
         reader.readAsDataURL(file);
     });
 };
+
+export const generateSchedule = (groupIDs: string[]): any[] => {
+    const matches = [];
+    let matchId = 1;
+    let round = 0;
+
+    // A helper to convert round number to scheduleLevel (A-Z)
+    const getScheduleLevel = (n: number) => n + 1;
+
+    // Initialize first round
+    let currentRound = groupIDs.map(id => ({ id, isReference: false }));
+
+    while (currentRound.length > 1) {
+        const nextRound = [];
+        const level = getScheduleLevel(round);
+
+        for (let i = 0; i < currentRound.length; i += 2) {
+            const player1 = currentRound[i];
+            const player2 = currentRound[i + 1];
+
+            matches.push({
+                matchNumber: matchId,
+                player1: player1.id,
+                player2: player2?.id ?? null,
+                scheduleLevel: level,
+                partaiReference: [
+                    player1.isReference ? player1.id : null,
+                    player2?.isReference ? player2.id : null
+                ]
+            });
+
+            // Prepare for next round: reference by matchNumber
+            nextRound.push({ id: matchId, isReference: true });
+            matchId++;
+        }
+
+        currentRound = nextRound;
+        round++;
+    }
+
+    return matches;
+}
+
+export const generateBracketData = (teams: any[]) => {
+    const now = new Date().toISOString();
+    const totalTeams = teams.length;
+
+    if (totalTeams < 2) {
+        throw new Error("At least 2 teams are required");
+    }
+
+    const nextPowerOfTwo = Math.pow(2, Math.ceil(Math.log2(totalTeams)));
+    const paddedTeams = [...teams];
+
+    // Add nulls for BYEs if necessary
+    while (paddedTeams.length < nextPowerOfTwo) {
+        paddedTeams.push(null);
+    }
+
+    const matches = [];
+    const matchMap = {};
+    let matchIdCounter = 1;
+
+    let round = 1;
+    let currentRoundTeams = paddedTeams.map((team, i) =>
+        team ? { id: `team-${i + 1}`, name: team, uuid: team?.uuid as string } : null
+    );
+
+    let prevRoundMatchIds = [];
+
+    while (currentRoundTeams.length > 1) {
+        const nextRoundTeams = [];
+        const currentRoundMatchIds = [];
+
+        for (let i = 0; i < currentRoundTeams.length; i += 2) {
+            const teamA = currentRoundTeams[i];
+            const teamB = currentRoundTeams[i + 1];
+
+            if (teamA !== null || teamB !== null) {
+                matchIdCounter++;
+            }
+
+            const matchId = randomLetter(12);
+
+            const match = {
+                id: matchId,
+                name: `Partai ${i / 2 + 1}`,
+                tournamentRoundText: teamA !== null || teamB !== null ? (matchIdCounter - 1).toString() : "",
+                nextMatchId: null,
+                startTime: now,
+                state: "SCHEDULED",
+                participants: [teamA, teamB].filter(Boolean).map((team) => ({
+                    id: team.id,
+                    name: team.name,
+                    resultText: "",
+                    isWinner: false,
+                })),
+            };
+
+            matchMap[matchId] = match;
+            matches.push(match);
+            currentRoundMatchIds.push(matchId);
+
+            // Add placeholder for next round
+            nextRoundTeams.push({
+                id: `winner-of-${matchId}`,
+                name: `Winner of ${match.name}`,
+            });
+        }
+
+        // Link previous round matches to this round's match
+        if (prevRoundMatchIds.length > 0) {
+            for (let i = 0; i < prevRoundMatchIds.length; i += 2) {
+                const nextMatchId = currentRoundMatchIds[Math.floor(i / 2)];
+                matchMap[prevRoundMatchIds[i]].nextMatchId = nextMatchId;
+                if (matchMap[prevRoundMatchIds[i + 1]]) {
+                    matchMap[prevRoundMatchIds[i + 1]].nextMatchId = nextMatchId;
+                }
+            }
+        }
+
+        prevRoundMatchIds = currentRoundMatchIds;
+        currentRoundTeams = nextRoundTeams;
+        round++;
+    }
+
+    return matches;
+}
+

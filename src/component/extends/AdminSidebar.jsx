@@ -14,7 +14,7 @@ function AdminSidebar() {
             collapsible
             collapsed={sideBarCollapse}
             trigger={null}
-            className="!h-screen !relative !sticky !top-0 !bottom-0 !left-0 !overflow-auto !hidden md:!block !z-10"
+            className="!h-screen !relative !sticky !top-0 !bottom-0 !left-0 !overflow-y-auto !hidden md:!block !z-10"
             defaultCollapsed={sideBarCollapse}
             breakpoint="lg"
             collapsedWidth={collapsedWidth}

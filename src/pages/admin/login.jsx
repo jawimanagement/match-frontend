@@ -46,28 +46,28 @@ function AdminLogin() {
                     onFinish={submitForm}
                     form={form}
                     labelCol={{ span: 24 }}
-                    className="!space-y-2"
+                    className="!space-y-4"
                 >
 
                     <Form.Item
                         name={"username"}
-                        label="Username"
+                        // label="Username"
                         rules={[{ required: true, message: "Please input your username" }]}
-                        className="py-0"
+
                     >
-                        <Input variant="underlined" placeholder="Username or email" />
+                        <Input className="!mt-3" variant="underlined" placeholder="Username or email" />
                     </Form.Item>
 
                     <Form.Item
                         name={"password"}
-                        label="Password"
+                        // label="Password"
                         rules={[{ required: true, message: "Please input your password" }]}
-                        className="py-0"
+                    // className="py-0"
                     >
-                        <Input.Password variant="underlined" placeholder="Password" />
+                        <Input.Password className="!mt-3" variant="underlined" placeholder="Password" />
                     </Form.Item>
 
-                    <Form.Item className="!my-4">
+                    <Form.Item className="!mt-8">
                         <Button loading={loading} type="primary" htmlType="submit" className="w-full !font-bold">Login</Button>
                     </Form.Item>
 

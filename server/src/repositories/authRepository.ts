@@ -4,7 +4,7 @@ import { Auth } from "../domain/Auth";
 import dewanDB from "../services/knexDewanDB";
 import jawiDB from "../services/knexJawiDB";
 import { User } from "../domain/User";
-import { DataTableRequest } from "../utils/datatable";
+import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import { ENV } from "../config/env";
 
 const authRepository = {
@@ -83,26 +83,6 @@ const authRepository = {
                 "user.name as username",
             );
 
-        const applySearchFilter = (builder: any) => {
-            const searchValue = `%${params.search.value}%`;
-
-            if (params.search.value !== "") {
-                if (params.search.column !== "") {
-                    builder.where(params.search.column, "like", searchValue);
-                } else {
-                    params.columns.forEach((col, index) => {
-                        if (col.searchable) {
-                            if (index === 0) {
-                                builder.where(col.name, "like", searchValue);
-                            } else {
-                                builder.orWhere(col.name, "like", searchValue);
-                            }
-                        }
-                    });
-                }
-            }
-        };
-
         let sortDir = "";
         let sortColumn = "";
 
@@ -117,10 +97,10 @@ const authRepository = {
 
         // Clone for total count with filter
         const countQuery = dewanDB("user_login").count({ total: "*" });
-        countQuery.where((builder) => applySearchFilter(builder));
+        countQuery.where((builder) => dataTableQuery.searchQuery(builder, params));
 
         // Apply same filters to main query
-        baseQuery.where((builder) => applySearchFilter(builder));
+        baseQuery.where((builder) => dataTableQuery.searchQuery(builder, params));
 
         // Now apply pagination to baseQuery
         baseQuery.limit(params.limit).offset(params.offset);

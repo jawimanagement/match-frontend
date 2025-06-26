@@ -21,6 +21,16 @@ const getTeamMembers = async (id: string) => {
     }
 }
 
+const getByDetail = async (params: { [s: string]: any }) => {
+    const api = await getAdminApiInstance();
+    try {
+        const response = await api.post("event/peserta/get-by-detail", params);
+        return response.data as DataResponse;
+    } catch (error: any) {
+        throw new Error(error);
+    }
+}
+
 const remove = async (id: string) => {
     const api = await getAdminApiInstance();
     try {
@@ -68,6 +78,7 @@ const pesertaActions = {
     remove,
     getTeamMembers,
     saveTeamMembers,
+    getByDetail,
 }
 
 export default pesertaActions;

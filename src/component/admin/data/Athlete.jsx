@@ -9,7 +9,7 @@ import DataTable from "@/component/ui/DataTable";
 import { useApp } from "@/hooks/appStore";
 import formValidator from "@/models/utils";
 import { ucFirst } from "@/utils/globals";
-import { DeleteOutlined, EditOutlined, MoreOutlined, QuestionCircleFilled, SyncOutlined, UsergroupAddOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, ExportOutlined, FileExcelOutlined, FilePdfOutlined, MoreOutlined, PlusCircleOutlined, QuestionCircleFilled, SyncOutlined, UsergroupAddOutlined } from "@ant-design/icons";
 import { Button, Dropdown, Form, Input, Modal, Select, Skeleton, Space, Switch, Tag, Tooltip } from "antd";
 import React, { useRef } from "react";
 
@@ -108,7 +108,7 @@ export default function Athlete() {
                 // 0 = less, 2 = over
                 return (
                     <>
-                        {data.group_count !== 1 ? <span className="text-red-500">{value} {<Tooltip title={data.group_count === 0 ? "This athletes's Team Members are currently less than expected" : "This athletes's Team Members are currently more than expected"}><QuestionCircleFilled className="!text-gray-600 !text-xs" /></Tooltip>}</span> : value}
+                        {data.group_count !== 1 ? <span className="text-red-500">{value} {<Tooltip title={data.group_count === 0 ? "This athletes's Team Members count are currently less than expected" : "This athletes's Team Members count are currently more than expected"}><QuestionCircleFilled className="!text-gray-600 !text-xs" /></Tooltip>}</span> : value}
                     </>
                 )
             },
@@ -693,7 +693,17 @@ export default function Athlete() {
             </Modal>
             {/* Modal Save */}
 
-            <DataTable filterFunction={() => setModalFilterOpen(true)} addNewDataButton={<Button variant="solid" color="volcano" onClick={() => setModalOpen(true)}>Add data</Button>} columns={columns} ref={tableRef} apiPath="/event/peserta/list" showNumbering />
+            <DataTable
+                filterFunction={() => setModalFilterOpen(true)}
+                addNewDataButton={<Button icon={<PlusCircleOutlined />} variant="solid" color="volcano" onClick={() => setModalOpen(true)}>Add</Button>}
+                columns={columns}
+                ref={tableRef}
+                apiPath="/event/peserta/list"
+                showNumbering
+                extra={[
+                    { type: "custom", label: "Export", extraType: "dropdown", dropdownItems: [{ type: "excel", label: "Excel", icon: <FileExcelOutlined /> }, { type: "pdf", label: "PDF", icon: <FilePdfOutlined /> }], icon: <ExportOutlined />, disabled: true }
+                ]}
+            />
         </>
     )
 }

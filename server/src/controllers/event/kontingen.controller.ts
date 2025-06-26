@@ -20,7 +20,7 @@ const getListKontingen = async (req: Request, res: Response) => {
 const saveKontingen = async (req: Request, res: Response) => {
     try {
         const reqBody: EventKontingen = req.body;
-        const response = await eventKontingenRepository.save(reqBody);
+        const response = await eventKontingenRepository.save(reqBody, req);
         return sendResponse(res, response, "Success");
     } catch (error: any) {
         if (error instanceof Error) {

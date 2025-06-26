@@ -1,6 +1,9 @@
+import { Request } from "express";
 import { randomUUID } from "crypto";
 import jawiDB from "../services/knexJawiDB";
-import { DataTableRequest } from "../utils/datatable";
+import dataTableQuery, { DataTableRequest } from "../utils/datatable";
+import middleware from "../config/middleware";
+// import { ENV } from "../config/env";
 
 export interface savePesertaParams {
     id?: string;
@@ -13,6 +16,14 @@ export interface savePesertaParams {
     status: number;
     pesertaId?: string;
     kontingenId?: string;
+}
+
+export interface GetByDetailParams {
+    eventId: string;
+    kategoriId: string;
+    golonganId: string;
+    kelasId?: string;
+    genderId: string;
 }
 
 const eventPesertaRepository = {
@@ -37,35 +48,6 @@ const eventPesertaRepository = {
                 jawiDB.raw(`(CASE WHEN (SELECT COUNT(ep.id) FROM event_peserta ep WHERE ep.group_id = event_peserta.group_id LIMIT 1) < kategori.min_athlete THEN 0 WHEN (SELECT COUNT(ep.id) FROM event_peserta ep WHERE ep.group_id = event_peserta.group_id LIMIT 1) > kategori.max_athlete THEN 2 ELSE 1 END) as group_count`)
             )
 
-        const applySearchFilter = (builder: any) => {
-            const searchValue = `%${params.search.value}%`;
-            if (params.search.value !== "") {
-                if (params.search.column !== "") {
-                    builder.where(params.search.column, "like", searchValue);
-                } else {
-                    params.columns.forEach((col, index) => {
-                        if (col.searchable) {
-                            if (index === 0) {
-                                builder.where(col.name, "like", searchValue);
-                            } else {
-                                builder.orWhere(col.name, "like", searchValue);
-                            }
-                        }
-                    });
-                }
-            }
-        };
-
-        const applyFilters = (builder: any) => {
-            if (params?.filter && Array.isArray(params.filter)) {
-                for (let i = 0; i < params.filter.length; i++) {
-                    if (params.filter[i].column !== "" && params.filter[i].value !== "") {
-                        builder.where(params.filter[i].column, "=", params.filter[i].value);
-                    }
-                }
-            }
-        }
-
         let sortDir = "";
         let sortColumn = "";
 
@@ -85,14 +67,14 @@ const eventPesertaRepository = {
             .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
             .innerJoin("event_detail", "event_detail.id", "event_peserta.event_detail_id")
             .innerJoin("kategori", "kategori.id", "event_detail.kategori_id");
-        countQuery.where((builder) => applySearchFilter(builder));
-        countQuery.where((builder) => applyFilters(builder));
+        countQuery.where((builder) => dataTableQuery.searchQuery(builder, params));
+        countQuery.where((builder) => dataTableQuery.filtersQuery(builder, params));
 
         // Apply same filters to main query
-        baseQuery.where((builder) => applySearchFilter(builder));
+        baseQuery.where((builder) => dataTableQuery.searchQuery(builder, params));
 
         // Apply same filters to main query
-        baseQuery.where((builder) => applyFilters(builder));
+        baseQuery.where((builder) => dataTableQuery.filtersQuery(builder, params));
 
         // Now apply pagination to baseQuery
         baseQuery.limit(params.limit).offset(params.offset);
@@ -132,9 +114,10 @@ const eventPesertaRepository = {
         return data as { id: string, status: number, kelas_id: string, gender_id: string, golongan_id: string, kategori_id: string, kontingen_id: string, name: string };
     },
 
-    async save(params: savePesertaParams) {
+    async save(params: savePesertaParams, req: Request) {
         let eventDetailID;
         try {
+            const user = await middleware.getInfoByToken(req);
             await jawiDB.transaction(async (trx) => {
                 const eventDetailData = await trx("event_detail")
                     .select("id")
@@ -145,7 +128,15 @@ const eventPesertaRepository = {
                     eventDetailID = eventDetailData.id;
                 } else {
                     eventDetailID = randomUUID();
-                    await trx("event_detail").insert({ "kategori_id": params.kategoriId, "golongan_id": params.golonganId, "gender_id": params.genderId, "event_id": params.eventId, "kelas_id": params?.kelasId ?? null, "id": eventDetailID });
+                    await trx("event_detail").insert({
+                        "kategori_id": params.kategoriId,
+                        "golongan_id": params.golonganId,
+                        "gender_id": params.genderId,
+                        "event_id": params.eventId,
+                        "kelas_id": params?.kelasId ?? null,
+                        "id": eventDetailID,
+                        "created_by": user.id,
+                    });
                 }
 
                 if (params.id && params.pesertaId) {
@@ -153,6 +144,7 @@ const eventPesertaRepository = {
                         .update({
                             "name": params.name,
                             "gender_id": params.genderId,
+                            "updated_by": user.id,
                         });
 
                     await trx("event_peserta")
@@ -162,6 +154,7 @@ const eventPesertaRepository = {
                             "kontingen_id": params.kontingenId,
                             "event_id": params.eventId,
                             "status": params.status,
+                            "updated_by": user.id,
                         });
                 } else {
                     const pesertaID = randomUUID();
@@ -171,6 +164,7 @@ const eventPesertaRepository = {
                             "name": params.name,
                             "gender_id": params.genderId,
                             "id": pesertaID,
+                            "created_by": user.id,
                         });
 
                     await trx("event_peserta")
@@ -182,6 +176,7 @@ const eventPesertaRepository = {
                             "group_id": randomUUID(),
                             "status": params.status,
                             "id": randomUUID(),
+                            "created_by": user.id,
                         });
                 }
             });
@@ -200,10 +195,11 @@ const eventPesertaRepository = {
         }
     },
 
-    async updateGroupID(id: string) {
+    async updateGroupID(id: string, req: Request) {
         try {
+            const user = await middleware.getInfoByToken(req);
             await jawiDB.transaction(async (trx) => {
-                await trx("event_peserta").where({ id }).update({ group_id: randomUUID() });
+                await trx("event_peserta").where({ id }).update({ group_id: randomUUID(), updated_by: user.id });
             });
         } catch (error: any) {
             throw new Error(error?.message || error)
@@ -245,9 +241,11 @@ const eventPesertaRepository = {
         return { detail, teams, athletes };
     },
 
-    async saveTeamMembers(id: string, teamsId: string[]) {
+    async saveTeamMembers(id: string, teamsId: string[], req: Request) {
         const newGroupID = randomUUID();
         try {
+            const user = await middleware.getInfoByToken(req);
+
             const headTeam = await jawiDB("event_peserta").select("id", "group_id", "event_detail_id").where({ id }).first();
             await jawiDB.transaction(async (trx) => {
                 if (headTeam?.group_id) {
@@ -260,7 +258,7 @@ const eventPesertaRepository = {
 
                         if (!undianData?.id) {
                             // update group ID
-                            await trx("event_peserta").where({ "id": teamsId[i] }).update({ group_id: newGroupID });
+                            await trx("event_peserta").where({ "id": teamsId[i] }).update({ group_id: newGroupID, "updated_by": user.id });
                         } else {
                             throw new Error("Athlete's was already in schedule, you cannot change the Team members");
                         }
@@ -275,6 +273,40 @@ const eventPesertaRepository = {
         } catch (error: any) {
             throw new Error(error?.message || error);
         }
+    },
+    async getByDetail(params: GetByDetailParams) {
+
+        const pesertaData: any[] = await jawiDB("event_peserta")
+            .innerJoin("peserta", "peserta.id", "event_peserta.peserta_id")
+            .innerJoin("event_detail", "event_detail.id", "event_peserta.event_detail_id")
+            .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
+            .select("event_peserta.group_id as id", "peserta.name", "event_kontingen.name as kontingen")
+            .where({
+                "event_detail.event_id": params.eventId,
+                "event_detail.kategori_id": params.kategoriId,
+                "event_detail.golongan_id": params.golonganId,
+                "event_detail.gender_id": params.genderId,
+                "event_detail.kelas_id": params.kelasId ?? null,
+            })
+            .whereRaw(jawiDB.raw(`(SELECT COUNT(u.id) FROM undian u WHERE u.event_id = event_peserta.event_id AND u.group_id = event_peserta.group_id LIMIT 1) > 0`))
+            .groupBy("event_peserta.group_id");
+
+        const jadwalData: any[] = await jawiDB("jadwal")
+            .select(
+                "jadwal.id",
+                jawiDB.raw("'Winner of' as name"),
+                jawiDB.raw("CONCAT('Partai ', jadwal.partai) as kontingen"),
+            )
+            .where({
+                "jadwal.event_id": params.eventId,
+                "jadwal.kategori_id": params.kategoriId,
+                "jadwal.golongan_id": params.golonganId,
+                "jadwal.gender_id": params.genderId,
+                "jadwal.kelas_id": params.kelasId ?? null,
+            })
+            .orderBy("jadwal.partai", "asc");
+
+        return [...pesertaData, ...jadwalData];
     }
 }
 

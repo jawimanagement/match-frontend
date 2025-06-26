@@ -45,7 +45,7 @@ const info = async (req: Request, res: Response) => {
 const update = async (req: Request, res: Response) => {
     try {
         const params: EditEventParams = req.body;
-        const response = await eventsRepository.update(params);
+        const response = await eventsRepository.update(params, req);
         return sendResponse(res, response, "Success");
     } catch (error: any) {
         if (error instanceof Error) {
@@ -72,7 +72,7 @@ const resetData = async (req: Request, res: Response) => {
 const importData = async (req: Request, res: Response) => {
     try {
         const payloads: ImportEventDataParams = req.body;
-        const response = await eventsRepository.importData(payloads);
+        const response = await eventsRepository.importData(payloads, req);
 
         return sendResponse(res, response, "Success");
     } catch (error: any) {

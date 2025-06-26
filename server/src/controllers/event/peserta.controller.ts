@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { sendError, sendResponse } from "../../utils/response";
-import eventPesertaRepository, { savePesertaParams } from "../../repositories/eventPesertaRepository";
+import eventPesertaRepository, { GetByDetailParams, savePesertaParams } from "../../repositories/eventPesertaRepository";
 import { DataTableRequest } from "../../utils/datatable";
 
 const getListPeserta = async (req: Request, res: Response) => {
@@ -33,7 +33,7 @@ const infoPeserta = async (req: Request, res: Response) => {
 const save = async (req: Request, res: Response) => {
     try {
         const reqBody: savePesertaParams = req.body;
-        const response = await eventPesertaRepository.save(reqBody);
+        const response = await eventPesertaRepository.save(reqBody, req);
 
         return sendResponse(res, response, "Success");
     } catch (error: any) {
@@ -61,7 +61,7 @@ const remove = async (req: Request, res: Response) => {
 const updateGroupID = async (req: Request, res: Response) => {
     try {
         const { id }: { id: string } = req.body;
-        const response = await eventPesertaRepository.updateGroupID(id);
+        const response = await eventPesertaRepository.updateGroupID(id, req);
 
         return sendResponse(res, response, "Success");
     } catch (error: any) {
@@ -89,9 +89,23 @@ const getTeamMembers = async (req: Request, res: Response) => {
 const saveTeamMembers = async (req: Request, res: Response) => {
     try {
         const { id, teamsId }: { id: string, teamsId: string[] } = req.body;
-        const response = await eventPesertaRepository.saveTeamMembers(id, teamsId);
+        const response = await eventPesertaRepository.saveTeamMembers(id, teamsId, req);
 
         return sendResponse(res, response, "Success");
+    } catch (error: any) {
+        if (error instanceof Error) {
+            return sendError(res, error.message);
+        }
+        return sendError(res, 'An unknown error occurred');
+    }
+}
+
+const getByDetail = async (req: Request, res: Response) => {
+    try {
+        const reqBody = req.body as GetByDetailParams;
+        const response = await eventPesertaRepository.getByDetail(reqBody);
+
+        return sendResponse(res, response, "Data Loaded");
     } catch (error: any) {
         if (error instanceof Error) {
             return sendError(res, error.message);
@@ -108,6 +122,7 @@ const eventPesertaControllers = {
     updateGroupID,
     getTeamMembers,
     saveTeamMembers,
+    getByDetail,
 }
 
 export default eventPesertaControllers;

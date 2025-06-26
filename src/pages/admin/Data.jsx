@@ -30,6 +30,7 @@ export default function Data() {
     return (
         <AdminContainer>
             <Card
+                tabProps={{ type: "card", style: { fontWeight: "bold" } }}
                 tabList={tabList}
                 activeTabKey={selectedTabKeys?.[selectedTabKeyIndex] ?? tabList[0].key}
                 onTabChange={handleTabChange}
