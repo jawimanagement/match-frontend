@@ -701,7 +701,7 @@ export default function Athlete() {
                 apiPath="/event/peserta/list"
                 showNumbering
                 extra={[
-                    { type: "custom", label: "Export", extraType: "dropdown", dropdownItems: [{ type: "excel", label: "Excel", icon: <FileExcelOutlined /> }, { type: "pdf", label: "PDF", icon: <FilePdfOutlined /> }], icon: <ExportOutlined />, disabled: true }
+                    { type: "custom", label: "Export", extraType: "dropdown", dropdownItems: [{ type: "excel", label: "Excel", icon: <FileExcelOutlined />, exportFormat: [{ column: "status", format: [[0, 1], ["Inactive", "Active"]] }], exportOptions: { fileNamePrefix: "Atletes" } }, { type: "pdf", label: "PDF", icon: <FilePdfOutlined />, exportFormat: [{ column: "status", format: [[0, 1], ["Inactive", "Active"]] }], exportOptions: { fileNamePrefix: "Athletes" } }], icon: <ExportOutlined />, disabled: false }
                 ]}
             />
         </>

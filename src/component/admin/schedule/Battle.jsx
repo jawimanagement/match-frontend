@@ -1,10 +1,11 @@
 import pesertaActions from "@/api/action/admin/peserta";
+import scheduleActions from "@/api/action/admin/schedule";
 import DataTable from "@/component/ui/DataTable";
 import ModalFilters from "@/component/ui/ModalFilters";
 import { useApp } from "@/hooks/appStore";
 import formValidator from "@/models/utils";
 import { DeleteOutlined, ExportOutlined, FileExcelOutlined, FilePdfOutlined, MoreOutlined, PlusCircleOutlined } from "@ant-design/icons";
-import { Button, DatePicker, Divider, Dropdown, Form, Input, Modal, Select, Space } from "antd";
+import { Button, DatePicker, Divider, Dropdown, Form, Input, Modal, Select, Space, Tag } from "antd";
 import dayjs from "dayjs";
 import React from "react";
 
@@ -53,9 +54,9 @@ export default function BattleSchedule() {
             key: "blueCorner",
             render: (/** @type {any} */ _, /** @type {{ blue_athletes: string, contingent_blue : string, winner : string | null, blue_corner : string }} */ data) => {
                 return (
-                    <div className="flex flex-col">
-                        <span className={`text-xs text-gray-500 ${(data.winner !== null && data.winner !== data.blue_corner) && "bg-yellow-700"}`}>{data.blue_athletes}</span>
-                        <span className={`font-semibold ${(data.winner !== null && data.winner !== data.blue_corner) && "bg-yellow-700"}`}>{data.contingent_blue}</span>
+                    <div className="flex flex-col justify-center items-center">
+                        <span className={`text-xs text-gray-500 ${(data.winner !== null && data.winner !== data.blue_corner) && "bg-yellow-300"}`}>{data.blue_athletes}</span>
+                        <span className={`font-semibold ${(data.winner !== null && data.winner !== data.blue_corner) && "bg-yellow-300"}`}>{data.contingent_blue}</span>
                     </div>
                 )
             },
@@ -66,9 +67,9 @@ export default function BattleSchedule() {
             key: "redCorner",
             render: (/** @type {any} */ _, /** @type {{ red_athletes: string, contingent_red : string, winner : string | null, red_corner : string }} */ data) => {
                 return (
-                    <div className="flex flex-col">
-                        <span className={`text-xs text-gray-500 ${(data.winner !== null && data.winner !== data.red_corner) && "bg-yellow-700"}`}>{data.red_athletes}</span>
-                        <span className={`font-semibold ${(data.winner !== null && data.winner !== data.red_corner) && "bg-yellow-700"}`}>{data.contingent_red}</span>
+                    <div className="flex flex-col justify-center items-center">
+                        <span className={`!p-1 text-xs text-gray-500 ${(data.winner !== null && data.winner !== data.red_corner) && "bg-yellow-300"}`}>{data.red_athletes}</span>
+                        <span className={`!p-1 font-semibold ${(data.winner !== null && data.winner !== data.red_corner) && "bg-yellow-300"}`}>{data.contingent_red}</span>
                     </div>
                 )
             },
@@ -80,16 +81,18 @@ export default function BattleSchedule() {
                 {
                     title: "Blue",
                     key: "score_blue",
-                    dataIndex: "score.blue",
+                    // dataIndex: "score.blue",
                     align: "center",
                     width: 100,
+                    render: (/** @type {any} */ _, /** @type {{ score: { blue: number; }; }} */ data) => data.score?.blue ?? 0,
                 },
                 {
                     title: "Red",
                     key: "score_red",
-                    dataIndex: "score.red",
+                    // dataIndex: "score.red",
                     align: "center",
                     width: 100,
+                    render: (/** @type {any} */ _, /** @type {{ score: { red: number; }; }} */ data) => data.score?.red ?? 0,
                 }
             ]
         },
@@ -169,6 +172,16 @@ export default function BattleSchedule() {
     const handleSubmitScheduleForm = async (/** @type {{ [s: string]: any; }} */ data) => {
         data["date"] = data["date"] ? dayjs(data["date"].$d).format("YYYY-MM-DD") : undefined;
         console.log({ data });
+
+        setLoading((prev) => ({ ...prev, [0]: true }))
+        await scheduleActions.battle.save(data)
+            .then((response) => {
+                setNotifier({ type: "success", description: response.message });
+                handleCancelModalSchedule();
+                tableRef.current.reload();
+            })
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+            .finally(() => setLoading((prev) => ({ ...prev, [0]: false })))
     }
 
     const getByDetail = async (/** @type {{[s : string] : any}} */ params) => {
@@ -185,6 +198,7 @@ export default function BattleSchedule() {
     }
 
     React.useEffect(() => {
+        setAthleteData([]);
         const { eventId, kategoriId, genderId, golonganId, kelasId } = detailSelected;
         if (eventId && kategoriId && genderId && golonganId) {
             getByDetail({ eventId, kategoriId, genderId, golonganId, kelasId })
@@ -499,7 +513,7 @@ export default function BattleSchedule() {
                 filterFunction={() => setModalFilterOpen(true)}
                 addNewDataButton={<Button icon={<PlusCircleOutlined />} onClick={() => setModalScheduleOpen(true)} color="volcano" variant="solid" className="!font-bold">Add</Button>}
                 extra={[
-                    { type: "custom", label: "Export", extraType: "dropdown", dropdownItems: [{ type: "excel", label: "Excel", icon: <FileExcelOutlined /> }, { type: "pdf", label: "PDF", icon: <FilePdfOutlined /> }], icon: <ExportOutlined />, disabled: true }
+                    { type: "custom", label: "Export", extraType: "dropdown", dropdownItems: [{ type: "excel", label: "Excel", icon: <FileExcelOutlined />, exportOptions: { fileNamePrefix: "Schedule" } }, { type: "pdf", label: "PDF", icon: <FilePdfOutlined />, exportOptions: { fileNamePrefix: "Schedule" } }], icon: <ExportOutlined />, disabled: false }
                 ]}
             />
         </>

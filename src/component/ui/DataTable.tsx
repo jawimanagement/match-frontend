@@ -6,6 +6,7 @@ import { FilterFilled, MinusCircleOutlined, PlusCircleOutlined, SyncOutlined } f
 import getAdminApiInstance from '@/api/admin.apiClient';
 import { useLocation } from 'react-router-dom';
 import { randomLetter } from '@/utils/globals';
+import dataTableUtils from '@/utils/dataTable';
 
 const LoadingTable = ({ columns, rows = 10 }: { columns: any[], rows: number }) => {
     // Create dummy data with 'key' required by Ant Design Table
@@ -37,6 +38,8 @@ type ExtrasProps = {
     icon?: React.ReactNode;
     extraType?: "button" | "dropdown";
     dropdownItems?: ExtrasProps[];
+    exportFormat?: { column: string, format: any[][] }[];
+    exportOptions?: { fileNamePrefix: string };
 }
 
 type DataTableProps = {
@@ -359,6 +362,7 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
     const pinnedData = filteredData.filter((item) => pinnedRows.includes(item.key));
     const unpinnedData = filteredData.filter((item) => !pinnedRows.includes(item.key));
 
+
     return (
         <Flex className='!flex-col !p-2'>
             <Flex className="flex flex-col md:!flex-row !justify-between !space-y-2 !space-x-2 my-2">
@@ -377,7 +381,47 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
                                                 key: randomLetter(),
                                                 label: dropdownItem.label ?? dropdownItem.type.toUpperCase(),
                                                 icon: dropdownItem?.icon ?? null,
-                                                onClick: dropdownItem?.callback,
+                                                onClick: dropdownItem?.callback && typeof dropdownItem.callback === "function" ? dropdownItem.callback : (dropdownItem.type === "excel" ? async () => await dataTableUtils.exportToExcel(columnItems, data.map(item => {
+                                                    const overrides = {};
+
+                                                    if (Array.isArray(dropdownItem?.exportFormat)) {
+                                                        dropdownItem.exportFormat.forEach(({ column, format }) => {
+                                                            const value = item[column];
+                                                            const mapFrom = format[0];
+                                                            const mapTo = format[1];
+                                                            const idx = mapFrom.indexOf(value);
+
+                                                            if (idx !== -1) {
+                                                                overrides[column] = mapTo[idx];
+                                                            }
+                                                        });
+                                                    }
+
+                                                    return {
+                                                        ...item,
+                                                        ...overrides,
+                                                    };
+                                                }), `${dropdownItem?.exportOptions?.fileNamePrefix ? `${dropdownItem?.exportOptions?.fileNamePrefix}_` : ""}${new Date().toString()}`) : async () => await dataTableUtils.exportToPDF(columnItems, data.map(item => {
+                                                    const overrides = {};
+
+                                                    if (Array.isArray(dropdownItem?.exportFormat)) {
+                                                        dropdownItem.exportFormat.forEach(({ column, format }) => {
+                                                            const value = item[column];
+                                                            const mapFrom = format[0];
+                                                            const mapTo = format[1];
+                                                            const idx = mapFrom.indexOf(value);
+
+                                                            if (idx !== -1) {
+                                                                overrides[column] = mapTo[idx];
+                                                            }
+                                                        });
+                                                    }
+
+                                                    return {
+                                                        ...item,
+                                                        ...overrides,
+                                                    };
+                                                }), `${dropdownItem?.exportOptions?.fileNamePrefix ? `${dropdownItem?.exportOptions?.fileNamePrefix}_` : ""}${new Date().toString()}`)),
                                                 disabled: dropdownItem?.disabled ?? false,
                                                 loading: dropdownItem?.loading ?? false,
                                                 color: dropdownItem?.color ?? "default",
@@ -401,7 +445,7 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
                                                 key: randomLetter(),
                                                 label: dropdownItem.label ?? dropdownItem.type.toUpperCase(),
                                                 icon: dropdownItem?.icon ?? null,
-                                                onClick: dropdownItem?.callback,
+                                                onClick: dropdownItem.type === "excel" ? () => console.log("excel") : dropdownItem?.callback,
                                                 disabled: dropdownItem?.disabled ?? false,
                                                 loading: dropdownItem?.loading ?? false,
                                                 color: dropdownItem?.color ?? "default",
@@ -467,7 +511,7 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
                     columns={columnItems.map((col) => ({
                         ...col,
                         // width: col.title === numberingTitle ? (isMobile ? 20 : 5) : col.width,
-                        render: (text, record) => (
+                        render: (text: any, record) => (
                             <React.Fragment key={text}>
                                 {/* <div> */}
                                 {col.render ? col.render(text, record) : text}

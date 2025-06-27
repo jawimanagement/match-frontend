@@ -11,5 +11,6 @@ const poolPath = path + "pool/";
 
 scheduleRoutes.use(middleware.verifyToken);
 scheduleRoutes.post(battlePath + "list", scheduleController.battle.list);
+scheduleRoutes.post(battlePath + "save", scheduleController.battle.save);
 
 export default scheduleRoutes;

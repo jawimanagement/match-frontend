@@ -219,7 +219,7 @@ export default function Contingent() {
                 ref={tableRef}
                 apiPath="/event/kontingen/list"
                 extra={[
-                    { type: "custom", label: "Export", extraType: "dropdown", dropdownItems: [{ type: "excel", label: "Excel", icon: <FileExcelOutlined /> }, { type: "pdf", label: "PDF", icon: <FilePdfOutlined /> }], icon: <ExportOutlined />, disabled: true }
+                    { type: "custom", label: "Export", extraType: "dropdown", dropdownItems: [{ type: "excel", label: "Excel", icon: <FileExcelOutlined />, exportFormat: [{ column: "status", format: [[0, 1], ["Inactive", "Active"]] }], exportOptions: { fileNamePrefix: "Contingent" } }, { type: "pdf", label: "PDF", icon: <FilePdfOutlined />, exportFormat: [{ column: "status", format: [[0, 1], ["Inactive", "Active"]] }], exportOptions: { fileNamePrefix: "Contingent" } }], icon: <ExportOutlined />, disabled: false }
                 ]}
             />
         </>
