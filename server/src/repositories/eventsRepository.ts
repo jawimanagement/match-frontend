@@ -6,6 +6,7 @@ import { ENV } from "../config/env";
 import { Request } from "express";
 import middleware from "../config/middleware";
 import dayjs from "dayjs"
+import logger from "../services/logger";
 
 export type EditEventParams = {
     arena: string;
@@ -103,16 +104,22 @@ const eventsRepository = {
             const date_end = dayjs(date[1]).format("YYYY-MM-DD");
             if (data?.id) {
                 await jawiDB.transaction(async (trx) => {
-                    const update = trx("events").where({ id: params.id }).update({
+
+                    const data = {
                         name,
                         arena,
                         certificate_prefix,
                         date_start,
                         date_end,
                         "updated_by": user.id,
-                    });
+                        updated_at: new Date(),
+                    };
+
+                    const update = trx("events").where({ id: params.id }).update(data);
 
                     await update;
+
+                    await logger.save("events", data, params.id, "update");
                 });
             } else {
                 throw new Error("Event not found");
@@ -212,18 +219,27 @@ const eventsRepository = {
 
                         // insert new kontingen if not exist
                         if (!kontingen?.id) {
-                            await trx("kontingen").insert({
+
+                            const kontingenData = {
                                 id: kontingenID,
                                 status: 1,
-                            });
+                            };
 
-                            await trx("event_kontingen").insert({
+                            await trx("kontingen").insert(kontingenData);
+
+                            await logger.save("kontingen", kontingenData, kontingenID, "insert");
+
+                            const eventKontingenData = {
                                 id: eventKontingenID,
                                 kontingen_id: kontingenID,
                                 name: value[0] as string,
                                 event_id: params.id,
                                 status: 1,
-                            });
+                            };
+
+                            await trx("event_kontingen").insert(eventKontingenData);
+
+                            await logger.save("event_kontingen", eventKontingenData, eventKontingenID, "insert");
 
                             contingentCount++;
                         } else {
@@ -291,18 +307,22 @@ const eventsRepository = {
                         const pesertaData = await trx("peserta")
                             .select("id")
                             .whereRaw(`LOWER(name) LIKE '%${String(value[2]).toLowerCase()}%'`)
+                            .where({ "kontingen_id": kontingenID })
                             .first();
 
                         if (!pesertaData?.id) {
-                            // insert new record
-                            await trx("peserta").insert({
+                            const pesertaData = {
                                 id: pesertaID,
                                 name: value[2] as string,
                                 gender_id: gender,
                                 kontingen_id: kontingenID,
                                 status: 1,
                                 "created_by": user.id,
-                            });
+                            };
+                            // insert new record
+                            await trx("peserta").insert(pesertaData);
+
+                            await logger.save("peserta", pesertaData, pesertaID, "insert");
                         } else {
                             pesertaID = pesertaData.id as string;
                         }
@@ -337,8 +357,7 @@ const eventsRepository = {
                         }
 
                         if (!eventDetail?.id) {
-                            // insert new record
-                            await trx("event_detail").insert({
+                            const eventDetailData = {
                                 id: eventDetailID,
                                 event_id: params.id,
                                 kategori_id: kategori,
@@ -349,7 +368,11 @@ const eventsRepository = {
                                 min: matchDuration.min,
                                 sec: matchDuration.sec,
                                 "created_by": user.id,
-                            })
+                            };
+                            // insert new record
+                            await trx("event_detail").insert(eventDetailData);
+
+                            await logger.save("event_detail", eventDetailData, eventDetailID, "insert");
                         } else {
                             eventDetailID = eventDetail.id as string;
                         }
@@ -378,8 +401,7 @@ const eventsRepository = {
                             }
                         }
 
-                        // insert event peserta query
-                        await trx("event_peserta").insert({
+                        const eventPesertaData = {
                             id: randomUUID(),
                             peserta_id: pesertaID,
                             kontingen_id: eventKontingenID,
@@ -388,7 +410,12 @@ const eventsRepository = {
                             status: 1,
                             event_id: params.id,
                             "created_by": user.id,
-                        });
+                        };
+
+                        // insert event peserta query
+                        await trx("event_peserta").insert(eventPesertaData);
+
+                        await logger.save("event_peserta", eventPesertaData, eventPesertaData.id, "insert");
 
                         count++;
                     } else {

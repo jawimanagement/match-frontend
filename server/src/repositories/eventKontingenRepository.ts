@@ -4,6 +4,7 @@ import { EventKontingen } from "../domain/EventKontingen";
 import jawiDB from "../services/knexJawiDB";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import middleware from "../config/middleware";
+import logger from "../services/logger";
 
 const eventKontingenRepository = {
     async save(params: EventKontingen, req: Request) {
@@ -11,30 +12,40 @@ const eventKontingenRepository = {
             const user = await middleware.getInfoByToken(req);
             await jawiDB.transaction(async (trx) => {
                 if (params.id) {
-                    await trx("event_kontingen")
-                        .where({ "id": params.id })
-                        .where({ "event_id": params.eventId })
-                        .update({
-                            name: params.name,
-                            status: params.status,
-                            updated_by: user.id,
-                        });
+                    const eventKontingenData = {
+                        name: params.name,
+                        status: params.status,
+                        updated_by: user.id,
+                        updated_at: new Date(),
+                    };
+
+                    await trx("event_kontingen").where({ "id": params.id }).update(eventKontingenData);
+
+                    await logger.save("event_kontingen", eventKontingenData, params.id, "update");
                 } else {
                     const kontingenID = randomUUID();
 
-                    await trx("kontingen").insert({
+                    const kontingenData = {
                         id: kontingenID,
                         status: 1,
-                    });
+                    };
 
-                    await trx("event_kontingen").insert({
+                    await trx("kontingen").insert(kontingenData);
+
+                    await logger.save("kontingen", kontingenData, kontingenID, "insert");
+
+                    const eventKontingenData = {
                         id: randomUUID(),
                         name: params.name,
                         status: params.status,
                         event_id: params.eventId,
                         kontingen_id: kontingenID,
                         created_by: user.id,
-                    });
+                    };
+
+                    await trx("event_kontingen").insert(eventKontingenData);
+
+                    await logger.save("event_kontingen", eventKontingenData, eventKontingenData.id, "insert");
                 }
             })
         } catch (error: any) {
@@ -94,6 +105,7 @@ const eventKontingenRepository = {
         try {
             await jawiDB.transaction(async (trx) => {
                 await trx("event_kontingen").where({ id }).delete();
+                await logger.save("event_kontingen", {}, id, "delete");
             });
         } catch (error: any) {
             throw new Error(error?.message || error);

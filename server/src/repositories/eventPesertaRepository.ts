@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import jawiDB from "../services/knexJawiDB";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import middleware from "../config/middleware";
+import logger from "../services/logger";
 // import { ENV } from "../config/env";
 
 export interface savePesertaParams {
@@ -128,7 +129,7 @@ const eventPesertaRepository = {
                     eventDetailID = eventDetailData.id;
                 } else {
                     eventDetailID = randomUUID();
-                    await trx("event_detail").insert({
+                    const eventDetailData = {
                         "kategori_id": params.kategoriId,
                         "golongan_id": params.golonganId,
                         "gender_id": params.genderId,
@@ -136,48 +137,67 @@ const eventPesertaRepository = {
                         "kelas_id": params?.kelasId ?? null,
                         "id": eventDetailID,
                         "created_by": user.id,
-                    });
+                    };
+
+                    await trx("event_detail").insert(eventDetailData);
+
+                    await logger.save("event_detail", eventDetailData, eventDetailID, "insert");
                 }
 
                 if (params.id && params.pesertaId) {
-                    await trx("peserta").where({ "id": params.pesertaId })
-                        .update({
-                            "name": params.name,
-                            "gender_id": params.genderId,
-                            "updated_by": user.id,
-                        });
+                    const pesertaData = {
+                        "name": params.name,
+                        "gender_id": params.genderId,
+                        "updated_by": user.id,
+                        updated_at: new Date(),
+                    };
 
+                    await trx("peserta").where({ "id": params.pesertaId })
+                        .update(pesertaData);
+
+                    await logger.save("peserta", pesertaData, params.pesertaId, "update");
+
+                    const eventPesertaData = {
+                        "event_detail_id": eventDetailID,
+                        "kontingen_id": params.kontingenId,
+                        "event_id": params.eventId,
+                        "status": params.status,
+                        "updated_by": user.id,
+                        updated_at: new Date(),
+                    };
                     await trx("event_peserta")
                         .where({ id: params.id })
-                        .update({
-                            "event_detail_id": eventDetailID,
-                            "kontingen_id": params.kontingenId,
-                            "event_id": params.eventId,
-                            "status": params.status,
-                            "updated_by": user.id,
-                        });
+                        .update(eventPesertaData);
+
+                    await logger.save("event_peserta", eventPesertaData, params.id, "update");
+
                 } else {
                     const pesertaID = randomUUID();
+                    const pesertaData = {
+                        "name": params.name,
+                        "gender_id": params.genderId,
+                        "id": pesertaID,
+                        "created_by": user.id,
+                    };
 
-                    await trx("peserta")
-                        .insert({
-                            "name": params.name,
-                            "gender_id": params.genderId,
-                            "id": pesertaID,
-                            "created_by": user.id,
-                        });
+                    await trx("peserta").insert(pesertaData);
 
-                    await trx("event_peserta")
-                        .insert({
-                            "event_detail_id": eventDetailID,
-                            "kontingen_id": params.kontingenId,
-                            "event_id": params.eventId,
-                            "peserta_id": pesertaID,
-                            "group_id": randomUUID(),
-                            "status": params.status,
-                            "id": randomUUID(),
-                            "created_by": user.id,
-                        });
+                    await logger.save("peserta", pesertaData, pesertaID, "insert");
+
+                    const eventPesertaData = {
+                        "event_detail_id": eventDetailID,
+                        "kontingen_id": params.kontingenId,
+                        "event_id": params.eventId,
+                        "peserta_id": pesertaID,
+                        "group_id": randomUUID(),
+                        "status": params.status,
+                        "id": randomUUID(),
+                        "created_by": user.id,
+                    };
+
+                    await trx("event_peserta").insert(eventPesertaData);
+
+                    await logger.save("event_peserta", eventPesertaData, eventPesertaData.id, "insert");
                 }
             });
         } catch (error: any) {
@@ -189,6 +209,7 @@ const eventPesertaRepository = {
         try {
             await jawiDB.transaction(async (trx) => {
                 await trx("event_peserta").where({ id }).delete();
+                await logger.save("event_peserta", {}, id, "delete");
             });
         } catch (error: any) {
             throw new Error(error?.message || error)
@@ -199,7 +220,9 @@ const eventPesertaRepository = {
         try {
             const user = await middleware.getInfoByToken(req);
             await jawiDB.transaction(async (trx) => {
-                await trx("event_peserta").where({ id }).update({ group_id: randomUUID(), updated_by: user.id });
+                const data = { group_id: randomUUID(), updated_by: user.id, updated_at: new Date(), };
+                await trx("event_peserta").where({ id }).update(data);
+                await logger.save("event_peserta", data, id, "update");
             });
         } catch (error: any) {
             throw new Error(error?.message || error)
@@ -258,14 +281,18 @@ const eventPesertaRepository = {
 
                         if (!undianData?.id) {
                             // update group ID
-                            await trx("event_peserta").where({ "id": teamsId[i] }).update({ group_id: newGroupID, "updated_by": user.id });
+                            await trx("event_peserta").where({ "id": teamsId[i] }).update({ group_id: newGroupID, "updated_by": user.id, updated_at: new Date(), });
+
+                            await logger.save("event_peserta", { group_id: newGroupID, "updated_by": user.id, updated_at: new Date(), }, teamsId[i], "update");
                         } else {
                             throw new Error("Athlete's was already in schedule, you cannot change the Team members");
                         }
                     }
 
                     // update head's Group ID
-                    await trx("event_peserta").where({ id }).update({ group_id: newGroupID });
+                    await trx("event_peserta").where({ id }).update({ group_id: newGroupID, updated_at: new Date(), updated_by: user.id });
+
+                    await logger.save("event_peserta", { group_id: newGroupID, updated_at: new Date(), updated_by: user.id }, id, "update");
                 } else {
                     throw new Error("Peserta not found");
                 }

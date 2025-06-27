@@ -5,6 +5,7 @@ import customFunctions from "../utils/customFunctions";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import middleware from "../config/middleware";
 import { randomUUID } from "crypto";
+import logger from "../services/logger";
 
 export interface SaveDrawParams {
     groupID: string[];
@@ -55,8 +56,7 @@ const pool = {
                         throw new Error("Contingent not found");
                     }
 
-                    // insert then
-                    await trx("undian").insert({
+                    const undianData = {
                         id: uuid[i],
                         undian_id,
                         event_id,
@@ -70,7 +70,11 @@ const pool = {
                         kontingen_id: kontingen.kontingen_id as string,
                         noundi: i + 1,
                         undian_type: 2,
-                    });
+                    };
+                    // insert then
+                    await trx("undian").insert(undianData);
+
+                    await logger.save("undian", undianData, undianData.id, "insert");
                 }
             });
         } catch (error: any) {
@@ -140,6 +144,7 @@ const pool = {
         try {
             await jawiDB.transaction(async (trx) => {
                 await trx("undian").where({ undian_id }).delete();
+                await logger.save("undian", {}, undian_id, "delete");
             });
         } catch (error: any) {
             throw new Error(error?.message || error);
@@ -277,8 +282,7 @@ const battle = {
                         throw new Error("Contingent not found");
                     }
 
-                    // insert then
-                    await trx("undian").insert({
+                    const undianData = {
                         id: uuid[i],
                         undian_id,
                         event_id,
@@ -292,7 +296,11 @@ const battle = {
                         kontingen_id: kontingen.kontingen_id as string,
                         noundi: i + 1,
                         undian_type: 1,
-                    });
+                    };
+                    // insert then
+                    await trx("undian").insert(undianData);
+
+                    await logger.save("undian", undianData, undianData.id, "insert");
                 }
             });
         } catch (error: any) {
@@ -362,6 +370,7 @@ const battle = {
         try {
             await jawiDB.transaction(async (trx) => {
                 await trx("undian").where({ undian_id }).delete();
+                await logger.save("undian", {}, undian_id, "delete");
             });
         } catch (error: any) {
             throw new Error(error?.message || error);
