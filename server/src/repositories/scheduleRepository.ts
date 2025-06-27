@@ -8,8 +8,6 @@ import middleware from "../config/middleware";
 import { ENV } from "../config/env";
 
 /**
- * @todo save Schedule logic
- * @todo update Schedule logic
  * @todo delete Schedule logic
  * @todo get Schedule by ID logic
  */
