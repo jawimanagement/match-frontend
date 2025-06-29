@@ -86,7 +86,8 @@ const exportToExcel = async (columns: any[], data: any[], filename: string) => {
     // Add data rows
     data.forEach(row => {
         let rowData = filteredFlatColumns.map(col => {
-            let val = row[col.dataIndex || col?.key] || extractTextFromJSX(col.render?.(undefined, row));
+            const cellValue = row[col?.dataIndex || col?.key];
+            let val = cellValue ?? extractTextFromJSX(col?.render?.(undefined, row));
             const reg = /\n{2,}/g;
 
             if (typeof val === "string" && reg.test(val)) {
@@ -133,30 +134,14 @@ const exportToPDF = async (
 
     const tableRows = data.map(row =>
         filteredColumns.map(col => {
-            let val = row[col.dataIndex || col?.key] || extractTextFromJSX(col.render(undefined, row));
+            const cellValue = row[col?.dataIndex || col?.key];
+            let val = cellValue ?? extractTextFromJSX(col?.render?.(undefined, row));
 
             const reg = /\n{2,}/g;
             // console.log({ reg: reg.test(val) });
             if (reg.test(val) && typeof val === "string") {
                 val = val.replace(reg, "\n").trimEnd();
             }
-
-            if (col?.cell === "currency") {
-                return new Intl.NumberFormat("en-US", {
-                    style: "currency",
-                    currency: "USD",
-                }).format(val ?? 0);
-            }
-
-            if (col?.cell === "capitalize") {
-                return typeof val === "string" ? val.charAt(0).toUpperCase() + val.slice(1) : val;
-            }
-
-            if (col?.cell === "lowercase") {
-                return typeof val === "string" ? val.toLowerCase() : val;
-            }
-
-            // console.log({ val });
 
             return val ?? "";
         }),
@@ -197,9 +182,21 @@ const exportToPDF = async (
     doc.save(fileName);
 };
 
+const formatWinner = (level: 1 | 2 | 3 | 4): string => {
+    const winnerMap = {
+        1: "I",
+        2: "II",
+        3: "III",
+        4: "IV",
+    }
+
+    return winnerMap[level];
+}
+
 const dataTableUtils = {
     exportToExcel,
     exportToPDF,
+    formatWinner,
 }
 
 export default dataTableUtils;

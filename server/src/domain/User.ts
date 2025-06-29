@@ -5,6 +5,7 @@ export interface UserProps {
     name: string;
     email: string;
     password: string;
+    role_id: number;
 }
 
 export class User {
@@ -12,12 +13,14 @@ export class User {
     name: string;
     email: string;
     password: string;
+    role_id: number;
 
     constructor(props: UserProps, id?: string) {
         this.id = id || randomUUID();
         this.name = props.name;
         this.email = props.email;
         this.password = props.password;
+        this.role_id = props.role_id;
     }
 
     async hashPassword() {

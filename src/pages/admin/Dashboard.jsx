@@ -1,15 +1,20 @@
 import React from "react";
-import { Card, Avatar, Tag, Space, Dropdown, Button, Modal, Form, Input, DatePicker, Upload } from "antd";
+import { Card, Avatar, Tag, Space, Dropdown, Button, Modal, Form, Input, DatePicker, Upload, Select, Empty, Table, Col, Divider } from "antd";
 import AdminContainer from "../../component/extends/AdminContainer";
-import { AreaChartOutlined, ArrowUpOutlined, BookOutlined, DeleteOutlined, EditOutlined, ImportOutlined, MoreOutlined, PoweroffOutlined, SettingOutlined, TagOutlined, UndoOutlined, UsergroupAddOutlined } from "@ant-design/icons";
+import { AreaChartOutlined, BookOutlined, DeleteFilled, DeleteOutlined, EditOutlined, ImportOutlined, MoreOutlined, PoweroffOutlined, SettingOutlined, TagOutlined, UndoOutlined, UsergroupAddOutlined } from "@ant-design/icons";
 import CountUp from "react-countup";
 import DataTable from "@/component/ui/DataTable";
-import { convertDateToISOString, convertISODate, readFileAsBase64, ucFirst } from "@/utils/globals";
+import { convertISODate, readFileAsBase64, ucFirst } from "@/utils/globals";
 import authActions from "@/api/action/admin/auth";
 import { useApp } from "@/hooks/appStore";
 import eventActions from "@/api/action/admin/event";
 import formValidator from "@/models/utils";
 import dayjs from "dayjs";
+import userActions from "@/api/action/admin/user";
+import eventDetailActions from "@/api/action/admin/eventDetail";
+import medalRulesActions from "@/api/action/admin/medalRules";
+
+const { Column } = Table;
 
 export default function AdminDashboard() {
     const { setNotifier } = useApp();
@@ -18,17 +23,27 @@ export default function AdminDashboard() {
     const [loading, setLoading] = React.useState({});
     const [editEventForm] = Form.useForm();
     const [importDataForm] = Form.useForm();
+    const [dashboardData, setDashboardData] = React.useState({});
+    const [modalSettingOpen, setModalSettingOpen] = React.useState(false);
+    const [rules, setRules] = React.useState([]);
+    const [eventDetail, setEventDetail] = React.useState([]);
+    const [selectedEventDetail, setSelectedEventDetail] = React.useState([]);
+    const [hideMedalFields, setHideMedalFields] = React.useState({ 1: true, 2: true, 3: true });
+    const [selectedRules, setSelectedRules] = React.useState(undefined);
+    const [btnApplyDisabled, setBtnApplyDisabled] = React.useState(true);
+    const [rulesValue, setRulesValue] = React.useState(undefined);
+    const [medalsValue, setMedalsValue] = React.useState(undefined);
+    const [eventId, setEventId] = React.useState(undefined);
     /**
      * Renders a dashboard card component with a title, value, icon, percentage change, and a sparkline chart.
      *
      * @param {string} title - The title displayed on the card.
      * @param {number} value - The main value to display prominently.
      * @param {React.ReactNode} icon - The icon to display in the card's avatar.
-     * @param {number} percentageChange - The percentage change value, determines color (green for positive, red for negative).
      * @param {string} [color="!bg-purple-300"] - Optional Tailwind CSS class for the avatar background color.
      * @returns {JSX.Element} The rendered dashboard card component.
      */
-    const renderCard = (title, value, icon, percentageChange, color = "!bg-purple-300") => {
+    const renderCard = (title, value, icon, color = "!bg-purple-300") => {
         return (
             <Card className="rounded-xl p-4 hover:!shadow-xl">
                 <div className="flex flex-col justify-between items-center">
@@ -39,11 +54,11 @@ export default function AdminDashboard() {
                         <div className="flex flex-col items-start justify-start">
                             <h2 className="text-sm font-semibold text-gray-500 !mb-0">{title}</h2>
                             <p className="text-3xl font-bold text-blue-600 mt-0 !mb-0">
-                                <CountUp separator="," end={value} duration={5} />
+                                <CountUp separator="," end={value} duration={3} />
                             </p>
-                            <span className={`mt-0 ${percentageChange > 0 ? 'text-green-500' : 'text-red-500'}`}>
+                            {/* <span className={`mt-0 ${percentageChange > 0 ? 'text-green-500' : 'text-red-500'}`}>
                                 <ArrowUpOutlined className="!font-bold" /> {percentageChange}%
-                            </span>
+                            </span> */}
                         </div>
                     </div>
                 </div>
@@ -150,6 +165,28 @@ export default function AdminDashboard() {
             .finally(() => setLoading((prev) => ({ ...prev, [0]: false })))
     }
 
+    const handleEditSetting = async (/** @type {string} */ id) => {
+        setLoading((prev) => ({ ...prev, [1]: true }));
+        setModalSettingOpen(true);
+        setBtnApplyDisabled(true);
+        await medalRulesActions.info(id).then((response) => {
+            console.log({ response });
+            setEventId(id);
+            setRules(Array.from(response.data).map(item => ({
+                categories: item.categories,
+                key: item.name,
+                medalValue: item.output,
+                rulesValue: item.input,
+            })));
+        })
+            .catch((error) => {
+                setNotifier({ type: "error", description: error?.message });
+                setModalSettingOpen(false);
+            })
+            .finally(() => setLoading((prev) => ({ ...prev, [1]: false })))
+
+    }
+
     const eventColumns = [
         {
             title: 'Name',
@@ -192,30 +229,33 @@ export default function AdminDashboard() {
                 return (
                     <>
                         <Space size={"middle"}>
-                            <Dropdown trigger={["click"]} menu={{
-                                items: [
-                                    {
-                                        key: "import",
-                                        label: <div onClick={() => triggerImportData(data.id)}><ImportOutlined /> Import Data</div>,
-                                    },
-                                    {
-                                        key: "edit",
-                                        label: <div onClick={() => handleEditEvent(data.id)}><EditOutlined /> Edit</div>,
-                                    },
-                                    {
-                                        key: "settings",
-                                        label: <div onClick={() => handleEditEvent(data.id)}><SettingOutlined /> Settings</div>,
-                                    },
-                                    {
-                                        key: "reset",
-                                        label: <div className="!text-red-500"><UndoOutlined /> Reset Data</div>,
-                                    },
-                                    {
-                                        key: "delete",
-                                        label: <div className="!text-red-500"><DeleteOutlined /> Delete Event</div>,
-                                    },
-                                ]
-                            }} >
+                            <Dropdown
+                                trigger={["click"]}
+                                placement="bottomCenter"
+                                menu={{
+                                    items: [
+                                        {
+                                            key: "import",
+                                            label: <div onClick={() => triggerImportData(data.id)}><ImportOutlined /> Import Data</div>,
+                                        },
+                                        {
+                                            key: "edit",
+                                            label: <div onClick={() => handleEditEvent(data.id)}><EditOutlined /> Edit</div>,
+                                        },
+                                        {
+                                            key: "settings",
+                                            label: <div onClick={() => handleEditSetting(data.id)}><SettingOutlined /> Settings</div>,
+                                        },
+                                        {
+                                            key: "reset",
+                                            label: <div className="!text-red-500"><UndoOutlined /> Reset Data</div>,
+                                        },
+                                        {
+                                            key: "delete",
+                                            label: <div className="!text-red-500"><DeleteOutlined /> Delete Event</div>,
+                                        },
+                                    ]
+                                }} >
                                 <Button variant="text" type="text" color="default">
                                     <MoreOutlined className="!rotate-90" />
                                 </Button>
@@ -286,8 +326,215 @@ export default function AdminDashboard() {
         }
     }
 
+    const dataDashboard = async () => {
+        setLoading((prev) => ({ ...prev, [0]: true }));
+        await userActions.dataDashboard()
+            .then((response) => setDashboardData(response.data))
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+            .finally(() => setLoading((prev) => ({ ...prev, [0]: false })));
+    }
+
+    const allEventDetail = async () => {
+        setLoading((prev) => ({ ...prev, [2]: true }))
+        await eventDetailActions.all()
+            .then((response) => {
+                console.log({ response });
+                setEventDetail(Array.from(response.data).map(item => ({
+                    value: item.id,
+                    label: `${item.kategori} ${item.golongan} ${item.kelas !== null ? `${item.kelas} ` : ""}${item.gender}`,
+                })));
+            })
+            .catch((error) => setNotifier({ type: "error", description: error?.message }))
+            .finally(() => setLoading((prev) => ({ ...prev, [2]: false })))
+    }
+
+    React.useEffect(() => {
+        dataDashboard();
+        allEventDetail();
+    }, []);
+
+    const handleResetRulesFIelds = () => {
+        setBtnApplyDisabled(true);
+        setHideMedalFields({ 1: true, 2: true, 3: true });
+        setSelectedRules(undefined);
+        setMedalsValue(undefined);
+        setRulesValue(undefined);
+        setSelectedEventDetail([]);
+    }
+
+    const handleCancelModalSetting = () => {
+        setModalSettingOpen(false);
+        handleResetRulesFIelds();
+        setRules([]);
+        setEventId(undefined);
+    }
+
+    const handleSelectEventDetailChange = (/** @type {any[]} */ value) => {
+        setSelectedEventDetail(value);
+    }
+
+    const handleSelectRulesChange = (/** @type {any} */ value) => {
+        setHideMedalFields({ 1: true, 2: true, 3: true });
+        setSelectedRules(value);
+        if ([import.meta.env.VITE_EXCLUDE_CATEGORY, import.meta.env.VITE_REQUIRED_CATEGORIES_A_CONTINGENT].includes(value)) {
+            setHideMedalFields((prev) => ({ ...prev, [2]: false }));
+        }
+        if ([import.meta.env.VITE_MINIMUM_ATHLETES_A_CONTINGENT].includes(value)) {
+            setHideMedalFields((prev) => ({ ...prev, [1]: false }));
+        }
+        if ([import.meta.env.VITE_MINIMUM_ATHLETES_A_CATEGORY].includes(value)) {
+            setHideMedalFields((prev) => ({ ...prev, [1]: false, [2]: false }));
+        }
+        if ([import.meta.env.VITE_CONVERT_MEDALS].includes(value)) {
+            setHideMedalFields((prev) => ({ ...prev, [1]: false, [2]: false, [3]: false }));
+        }
+        // setBtnApplyDisabled(typeof value === "undefined");
+    }
+
+    const handleApplyRules = () => {
+        const appliedRules = {
+            key: selectedRules,
+            categories: selectedEventDetail,
+            medalValue: medalsValue,
+            rulesValue: rulesValue,
+        };
+
+        const newRules = [...rules].filter(r => r.key !== appliedRules.key);
+
+        newRules.push(appliedRules);
+
+        setRules(newRules);
+        handleResetRulesFIelds();
+    }
+
+    const rulesOptions = [
+        { label: "Exclude Categories", value: import.meta.env.VITE_EXCLUDE_CATEGORY },
+        { label: "Convert Medals", value: import.meta.env.VITE_CONVERT_MEDALS },
+        { label: "Required Categories a Contingent", value: import.meta.env.VITE_REQUIRED_CATEGORIES_A_CONTINGENT },
+        { label: "Minimum Athletes a Category", value: import.meta.env.VITE_MINIMUM_ATHLETES_A_CATEGORY },
+        { label: "Minimum Athletes a Contingent", value: import.meta.env.VITE_MINIMUM_ATHLETES_A_CONTINGENT },
+    ];
+
+    const handleDeleteRules = (/** @type {string} */ key) => {
+        const newRules = [...rules].filter(item => item.key !== key);
+        setRules(newRules);
+    }
+
+    const handleOkModalSetting = async () => {
+        if (rules.length > 0 && typeof eventId !== "undefined") {
+            const payloads = {
+                eventId,
+                rules,
+            }
+            setLoading((prev) => ({ ...prev, [1]: true }))
+            await medalRulesActions.save(payloads)
+                .then((response) => {
+                    setNotifier({ type: "success", description: response.message });
+                    handleCancelModalSetting();
+                })
+                .catch((error) => setNotifier({ type: "error", description: error?.message }))
+                .finally(() => setLoading((prev) => ({ ...prev, [1]: false })));
+        }
+    }
+
+    React.useEffect(() => {
+        setBtnApplyDisabled((!medalsValue && !rulesValue && selectedEventDetail.length < 1));
+    }, [medalsValue, rulesValue, selectedEventDetail]);
+
     return (
         <>
+            {/* Modal Event Settings */}
+            <Modal
+                title="Event Settings"
+                open={modalSettingOpen}
+                onCancel={handleCancelModalSetting}
+                onOk={handleOkModalSetting}
+                className="!w-3xl"
+                loading={loading?.[1] ?? false}
+            >
+                <div className="flex flex-col !space-y-2 my-6">
+
+                    <div className="flex flex-col !space-y-1 w-70">
+                        <span className="font-semibold text-gray-500">Rules name</span>
+                        <Select
+                            allowClear
+                            value={selectedRules}
+                            onChange={handleSelectRulesChange}
+                            placeholder="Select Rules"
+                            options={rulesOptions} />
+                    </div>
+                    <div className="flex flex-row !space-x-4 items-end">
+                        <div className={`flex flex-col !space-y-1 w-50 ${hideMedalFields[1] && "hidden"}`}>
+                            <span className="font-semibold text-gray-500">Value</span>
+                            <Input value={rulesValue} onChange={(e) => setRulesValue(e.target.value)} type="number" min={1} placeholder="0" />
+                        </div>
+                        <div className={`flex flex-col !space-y-1 w-full ${hideMedalFields[2] && "hidden"}`}>
+                            <span className="font-semibold text-gray-500">Categories</span>
+                            <Select
+                                allowClear
+                                value={selectedEventDetail}
+                                onChange={handleSelectEventDetailChange}
+                                mode="multiple"
+                                maxTagCount={"responsive"}
+                                placeholder="Select Categories"
+                                className="!w-full"
+                                options={eventDetail}
+                                showSearch
+                                filterOption={(input, option) => {
+                                    var _a;
+                                    return (
+                                        (_a = option === null || option === void 0 ? void 0 : option.label) !== null &&
+                                            _a !== void 0
+                                            ? _a
+                                            : ''
+                                    )
+                                        .toLowerCase()
+                                        .includes(input.toLowerCase());
+
+                                }}
+                            />
+                        </div>
+                        <div className={`flex flex-col !space-y-1 w-50 ${hideMedalFields[3] && "hidden"}`}>
+                            <span className="font-semibold text-gray-500">Medal Output</span>
+                            <Select
+                                allowClear
+                                value={medalsValue}
+                                onChange={(value) => setMedalsValue(value)}
+                                placeholder="Select Output"
+                                options={[
+                                    { label: "Gold", value: 1 },
+                                    { label: "Silver", value: 2 },
+                                    { label: "Bronze", value: 3 },
+                                ]}
+                            />
+                        </div>
+                        <Button onClick={handleApplyRules} variant="filled" color="volcano" disabled={btnApplyDisabled}>Apply</Button>
+                    </div>
+                    <div className="flex flex-col !space-y-2 my-6">
+                        <Divider orientation="left" orientationMargin={0} className="font-semibold !text-gray-500">Applied Rules</Divider>
+                        {rules.length > 0 ? (
+                            <>
+                                <Table
+                                    pagination={false}
+                                    dataSource={rules}
+                                >
+                                    <Column title="No" key={"no"} render={(_, data, idx) => idx + 1} width={100} align="center" />
+                                    <Column title="Rules Name" key={"rulesName"} render={(_, item) => {
+                                        const rule = rulesOptions.find(r => r.value === item.key);
+                                        return rule ? rule.label : "-";
+                                    }} />
+                                    <Column title="Value" render={(_, item) => item.rulesValue ?? "-"} width={100} key={"rulesName"} align="center" />
+                                    <Column title="Categories" width={100} key={"categories"} align="center" render={(_, data) => <Tag color="success">{data.categories.length}</Tag>} />
+                                    <Column title="Medal" width={100} key={"medalValue"} align="center" render={(_, item) => item.medalValue ? (item.medalValue === 1 ? "Gold" : (item.medalValue === 2 ? "Silver" : "Bronze")) : "-"} />
+                                    <Column title="#" width={100} align="center" key={"actions"} render={(_, item) => <DeleteFilled onClick={() => handleDeleteRules(item.key)} className="!text-red-500" />} />
+                                </Table>
+                            </>
+                        ) : <Empty description="No rules applied" />}
+                    </div>
+                </div>
+
+            </Modal>
+            {/* Modal Event Settings */}
 
             {/* Modal Edit Peserta */}
             <Modal
@@ -419,10 +666,10 @@ export default function AdminDashboard() {
             <AdminContainer>
                 <div className="flex flex-col !space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                        {renderCard("Event", 1234, <BookOutlined className="!text-3xl" />, 12.4, "!bg-orange-400")}
-                        {renderCard("Contingent", 1234, <TagOutlined className="!text-3xl" />, 12.4, "!bg-sky-300")}
-                        {renderCard("Athletes", 1234, <UsergroupAddOutlined className="!text-3xl" />, 12.4, "!bg-green-700")}
-                        {renderCard("Matches", 1234, <AreaChartOutlined className="!text-3xl" />, 12.4, "!bg-purple-300")}
+                        {renderCard("Event", dashboardData?.["event"] ?? 0, <BookOutlined className="!text-3xl" />, "!bg-orange-400")}
+                        {renderCard("Contingent", dashboardData?.["kontingen"] ?? 0, <TagOutlined className="!text-3xl" />, "!bg-sky-300")}
+                        {renderCard("Athletes", dashboardData?.["peserta"] ?? 0, <UsergroupAddOutlined className="!text-3xl" />, "!bg-green-700")}
+                        {renderCard("Matches", dashboardData?.["jadwal"] ?? 0, <AreaChartOutlined className="!text-3xl" />, "!bg-purple-300")}
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
                         <Card className="w-full" title="Online users">

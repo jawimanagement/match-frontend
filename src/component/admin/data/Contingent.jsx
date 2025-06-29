@@ -4,7 +4,7 @@ import DataTable from "@/component/ui/DataTable";
 import { useApp } from "@/hooks/appStore";
 import formValidator from "@/models/utils";
 import { ucFirst } from "@/utils/globals";
-import { DeleteOutlined, EditOutlined, ExportOutlined, FileExcelOutlined, FilePdfOutlined, MoreOutlined, PlusCircleOutlined } from "@ant-design/icons";
+import { CheckCircleOutlined, DeleteOutlined, EditOutlined, ExportOutlined, FileExcelOutlined, FilePdfOutlined, MoreOutlined, PlusCircleOutlined } from "@ant-design/icons";
 import { Button, Dropdown, Form, Input, Modal, Select, Space, Switch, Tag } from "antd";
 import React, { useRef } from "react";
 
@@ -35,6 +35,15 @@ export default function Contingent() {
             .catch((error) => setNotifier({ type: "error", description: error?.message }));
     }
 
+    const handleUpdateStatus = async (/** @type {string} */ id) => {
+        await kontingenAction.updateStatus(id)
+            .then((response) => {
+                setNotifier({ type: "success", description: response.message });
+                tableRef.current?.reload();
+            })
+            .catch((error) => setNotifier({ type: "error", description: error?.message }));
+    }
+
     const tableRef = useRef(null);
     const columns = [
         {
@@ -55,7 +64,7 @@ export default function Contingent() {
             title: 'Status',
             dataIndex: 'status',
             searchable: false,
-            render: value => <Tag color={value === 0 ? "volcano" : "green"}>{value === 0 ? "Disk" : "Active"}</Tag>,
+            render: value => <Tag color={value === 0 ? "volcano" : "green"}>{value === 0 ? "Inactive" : "Active"}</Tag>,
             width: 100,
         },
         {
@@ -68,10 +77,26 @@ export default function Contingent() {
             title: "Action",
             key: "action",
             fixed: "right", //
-            render: (_, data) => {
+            render: (/** @type {any} */ _, /** @type {{ id: string; }} */ data) => {
                 const dMenu = {
                     items: [
                         { key: "edit", label: <div onClick={() => handleEditButton(data)}><EditOutlined /> Edit</div> },
+                        {
+                            key: "updateStatus", label: <div onClick={() => {
+                                Modal.confirm({
+                                    title: "WARNING",
+                                    content: "Anda yakin ingin mengubah status dari data ini?",
+                                    centered: true,
+                                    onOk: () => handleUpdateStatus(data.id),
+                                    footer: (_, { OkBtn, CancelBtn }) => (
+                                        <>
+                                            <CancelBtn />
+                                            <OkBtn />
+                                        </>
+                                    )
+                                })
+                            }}><CheckCircleOutlined /> Update Status</div>
+                        },
                         {
                             key: "delete", label: <div onClick={() => {
                                 Modal.confirm({
@@ -96,7 +121,7 @@ export default function Contingent() {
                             {/* <EyeFilled style={{ fontSize: 18 }} className="!text-green-600/70 !cursor-pointer" /> */}
                             <Dropdown
                                 trigger={["click"]}
-                                placement="bottomLeft"
+                                placement="bottomCenter"
                                 menu={dMenu}
                             >
                                 <Button variant="text" type="text" color="default">

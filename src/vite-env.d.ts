@@ -26,6 +26,12 @@ interface ImportMetaEnv {
     readonly KATEGORI_FESTIVAL_PERORANGAN: string;
     readonly KATEGORI_FESTIVAL_BERPASANGAN: string;
     readonly KATEGORI_FESTIVAL_BERKELOMPOK: string;
+    readonly VITE_CONVERT_MEDALS: string;
+    readonly VITE_MINIMUM_ATHLETES_A_CATEGORY: string;
+    readonly VITE_EXCLUDE_CATEGORY: string;
+    readonly VITE_MINIMUM_ATHLETES_A_CONTINGENT: string;
+    readonly VITE_REQUIRED_CATEGORIES_A_CONTINGENT: string;
+    readonly VITE_REQUIRED_CATEGORIES_A_CONTINGENT: string;
 }
 
 interface ImportMeta {

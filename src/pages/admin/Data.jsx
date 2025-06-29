@@ -1,4 +1,5 @@
 import Athlete from "@/component/admin/data/Athlete";
+import Category from "@/component/admin/data/Category";
 import Contingent from "@/component/admin/data/Contingent";
 import AdminContainer from "@/component/extends/AdminContainer";
 import { useApp } from "@/hooks/appStore";
@@ -14,11 +15,13 @@ export default function Data() {
     const tabList = [
         { label: "Contingent", key: "contingent" },
         { label: "Athletes", key: "athletes" },
+        { label: "Category", key: "category" },
     ];
 
     const tabContents = {
         "athletes": <Athlete />,
         "contingent": <Contingent />,
+        "category": <Category />,
     };
 
     useEffect(() => {

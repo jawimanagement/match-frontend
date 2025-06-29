@@ -114,6 +114,20 @@ const getByDetail = async (req: Request, res: Response) => {
     }
 }
 
+const updateStatus = async (req: Request, res: Response) => {
+    try {
+        const { id }: { id: string } = req.body;
+        const response = await eventPesertaRepository.updateStatus(id, req);
+
+        return sendResponse(res, response, "Success");
+    } catch (error: any) {
+        if (error instanceof Error) {
+            return sendError(res, error.message);
+        }
+        return sendError(res, 'An unknown error occurred');
+    }
+}
+
 const eventPesertaControllers = {
     getListPeserta,
     infoPeserta,
@@ -123,6 +137,7 @@ const eventPesertaControllers = {
     getTeamMembers,
     saveTeamMembers,
     getByDetail,
+    updateStatus,
 }
 
 export default eventPesertaControllers;

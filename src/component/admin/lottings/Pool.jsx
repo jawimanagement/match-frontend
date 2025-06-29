@@ -325,7 +325,7 @@ export default function LottingPool() {
                         <Space size={"large"} className="!justify-center">
                             <Dropdown
                                 trigger={["click"]}
-                                placement="bottomLeft"
+                                placement="bottomCenter"
                                 menu={dMenu}
                             >
                                 <Button variant="text" type="text" color="default">

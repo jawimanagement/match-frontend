@@ -118,6 +118,30 @@ const eventKontingenRepository = {
 
         return data as { id: string, name: string }[];
     },
+
+    async updateStatus(id: string, req: Request) {
+        try {
+            const user = await middleware.getInfoByToken(req);
+            const athlete = await jawiDB("event_kontingen").where({ id }).first();
+
+            if (!athlete?.id) throw new Error("Contigent not found");
+
+            await jawiDB.transaction(async (trx) => {
+                const data = {
+                    status: athlete?.status === 0 ? 1 : 0,
+                    paid: athlete?.paid === 0 ? 1 : 0,
+                    updated_at: new Date(),
+                    updated_by: user.id,
+                }
+
+                await trx("event_kontingen").where({ id }).update(data);
+
+                await logger.save("event_kontingen", data, id, "update");
+            });
+        } catch (error: any) {
+            throw new Error(error?.message || error);
+        }
+    },
 }
 
 export default eventKontingenRepository;

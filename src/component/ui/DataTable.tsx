@@ -40,6 +40,11 @@ type ExtrasProps = {
     dropdownItems?: ExtrasProps[];
     exportFormat?: { column: string, format: any[][] }[];
     exportOptions?: { fileNamePrefix: string };
+    visible?: boolean;
+    btnVariant?: "link" | "dashed" | "text" | "solid" | "outlined" | "filled";
+    btnType?: "link" | "dashed" | "primary" | "default" | "text";
+    dropdownOptions?: { closeOnClick: boolean };
+    key?: string;
 }
 
 type DataTableProps = {
@@ -66,8 +71,9 @@ type DataTableProps = {
 export type DataTableRef = {
     reload: () => void;
     filter: (value: { column: string; value: string }[]) => void;
-    getCheckedCell: () => React.Key[];
-    getCheckedRows: () => any[];
+    resetCheckbox: () => void;
+    getTableData: () => any[];
+    moveRow: (index: number, direction: 'up' | 'down', checkedKey: string[]) => void;
 };
 
 type DataTablePayloads = {
@@ -331,8 +337,41 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
             seetPayloads(newPayloads);
             fetchData(newPayloads);
         },
-        getCheckedCell: () => checkedKeys,
-        getCheckedRows: () => checkedRows,
+        resetCheckbox: () => {
+            setCheckedKeys([]);
+            setCheckedRows([]);
+        },
+        getTableData: () => data,
+        moveRow: (index: number, direction: 'up' | 'down', checkedKeys: string[]) => {
+            const newData = [...data];
+
+            // Step 1: Find selected row indices
+            const selectedIndices = checkedKeys
+                .map(id => newData.findIndex(row => row.id === id))
+                .filter(index => index !== -1);
+
+            // Step 2: Sort indices
+            const sorted = direction === 'up'
+                ? selectedIndices.sort((a, b) => a - b)        // move from top to bottom
+                : selectedIndices.sort((a, b) => b - a);       // move from bottom to top
+
+            // Step 3: Move each row
+            for (const index of sorted) {
+                const targetIndex = direction === 'up' ? index - 1 : index + 1;
+
+                if (targetIndex < 0 || targetIndex >= newData.length) continue;
+
+                // Swap
+                [newData[index], newData[targetIndex]] = [newData[targetIndex], newData[index]];
+            }
+
+            // Step 4: Reassign partai / no
+            const fixedData = newData.map((item, idx) => ({ ...item, no: idx + 1 }));
+
+            console.log({ fixedData, data });
+
+            setData(fixedData);
+        }
     }));
 
     const filteredData = data.filter((item) => {
@@ -355,114 +394,143 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
 
     const columnItems = [...numberingColumn, ...columns].map(item => ({
         ...item,
-        // width: item?.width ? (isMobile ? item?.width + 15 : item.width) : (isMobile ? 100 : 20),
         align: item?.align ?? (item.key === "action" || item.dataIndex === "no" ? "center" : "auto"),
     }));
 
     const pinnedData = filteredData.filter((item) => pinnedRows.includes(item.key));
     const unpinnedData = filteredData.filter((item) => !pinnedRows.includes(item.key));
 
-
     return (
         <Flex className='!flex-col !p-2'>
             <Flex className="flex flex-col md:!flex-row !justify-between !space-y-2 !space-x-2 my-2">
 
-                <Flex className="flex !flex-row !space-x-2 !space-y-2">
+                <div key={randomLetter()} className="grid grid-cols-2 md:grid-cols-4 gap-2">
                     {addNewDataButton}
-                    {extra.map(item => (
-                        item.type === "custom" ? (
-                            <>
-                                {item?.extraType === "dropdown" ? (
-                                    <Dropdown
-                                        trigger={["click"]}
-                                        key={randomLetter()}
-                                        menu={{
-                                            items: item?.dropdownItems?.map((dropdownItem: ExtrasProps) => ({
-                                                key: randomLetter(),
-                                                label: dropdownItem.label ?? dropdownItem.type.toUpperCase(),
-                                                icon: dropdownItem?.icon ?? null,
-                                                onClick: dropdownItem?.callback && typeof dropdownItem.callback === "function" ? dropdownItem.callback : (dropdownItem.type === "excel" ? async () => await dataTableUtils.exportToExcel(columnItems, data.map(item => {
-                                                    const overrides = {};
+                    {extra.map(item => {
+                        const { visible } = item;
+                        const show = typeof visible === "undefined" ? true : visible;
+                        const [openDropdown, setOpenDropdown] = React.useState<boolean>(false);
+                        const handleClick = async (dropdownItem: ExtrasProps, columnItems: any[], data: any[]) => {
 
-                                                    if (Array.isArray(dropdownItem?.exportFormat)) {
-                                                        dropdownItem.exportFormat.forEach(({ column, format }) => {
-                                                            const value = item[column];
-                                                            const mapFrom = format[0];
-                                                            const mapTo = format[1];
-                                                            const idx = mapFrom.indexOf(value);
+                            if (["moveUp", "moveDown"].includes(dropdownItem.key)) setOpenDropdown(true);
 
-                                                            if (idx !== -1) {
-                                                                overrides[column] = mapTo[idx];
-                                                            }
-                                                        });
+                            if (typeof dropdownItem?.callback === "function") {
+                                dropdownItem.callback(); // <-- Execute it
+                                return;
+                            }
+
+                            const isExcel = dropdownItem.type === "excel";
+                            const exportFn = isExcel
+                                ? dataTableUtils.exportToExcel
+                                : dataTableUtils.exportToPDF;
+
+                            const formattedData = data.map(item => {
+                                const overrides = {};
+                                if (Array.isArray(dropdownItem?.exportFormat)) {
+                                    dropdownItem.exportFormat.forEach(({ column, format }) => {
+                                        const value = item[column];
+                                        const [mapFrom, mapTo] = format;
+                                        const idx = mapFrom.indexOf(value);
+                                        if (idx !== -1) {
+                                            overrides[column] = mapTo[idx];
+                                        }
+                                    });
+                                }
+                                return {
+                                    ...item,
+                                    ...overrides,
+                                };
+                            });
+
+                            const fileName = `${dropdownItem?.exportOptions?.fileNamePrefix ?? ''}_${new Date().toString()}`;
+                            await exportFn(columnItems, formattedData, fileName);
+
+                        }
+
+                        const handleOpenChange = (open: boolean, info: {
+                            source: "trigger" | "menu";
+                        }) => {
+                            if (info.source === 'trigger' || open) {
+                                setOpenDropdown(open);
+                            }
+                        };
+
+                        return (
+                            (item.type === "custom" && show) ? (
+                                <>
+                                    {item?.extraType === "dropdown" ? (
+                                        <Dropdown
+                                            {...openDropdown ? { open: openDropdown } : {}}
+                                            {...openDropdown ? { onOpenChange: handleOpenChange } : {}}
+                                            placement='bottom'
+                                            trigger={["click"]}
+                                            key={randomLetter()}
+                                            menu={{
+                                                items: item?.dropdownItems?.map((dropdownItem: ExtrasProps) => ({
+                                                    key: dropdownItem?.key || randomLetter(),
+                                                    label: dropdownItem.label ?? dropdownItem.type.toUpperCase(),
+                                                    icon: dropdownItem?.icon ?? null,
+                                                    disabled: dropdownItem?.disabled ?? false,
+                                                    loading: dropdownItem?.loading ?? false,
+                                                    color: dropdownItem?.color ?? "default",
+                                                })),
+                                                onClick: async (props) => {
+                                                    const selectedDropdownItem = item.dropdownItems.find(r => r?.key === props.key);
+                                                    if (selectedDropdownItem) {
+                                                        await handleClick(selectedDropdownItem, columnItems, data);
                                                     }
-
-                                                    return {
-                                                        ...item,
-                                                        ...overrides,
-                                                    };
-                                                }), `${dropdownItem?.exportOptions?.fileNamePrefix ? `${dropdownItem?.exportOptions?.fileNamePrefix}_` : ""}${new Date().toString()}`) : async () => await dataTableUtils.exportToPDF(columnItems, data.map(item => {
-                                                    const overrides = {};
-
-                                                    if (Array.isArray(dropdownItem?.exportFormat)) {
-                                                        dropdownItem.exportFormat.forEach(({ column, format }) => {
-                                                            const value = item[column];
-                                                            const mapFrom = format[0];
-                                                            const mapTo = format[1];
-                                                            const idx = mapFrom.indexOf(value);
-
-                                                            if (idx !== -1) {
-                                                                overrides[column] = mapTo[idx];
+                                                },
+                                            }}
+                                        >
+                                            <Button onClick={(e) => e.preventDefault()} disabled={item?.disabled ?? false} icon={item?.icon ?? null} loading={item?.loading ?? false} key={randomLetter()} color={item?.color ?? "default"} className="font-bold cursor-pointer" variant={item.btnVariant ?? "solid"} type={item.btnType ?? "default"}>{item.label ?? item.type.toUpperCase()}</Button>
+                                        </Dropdown>
+                                    ) : (
+                                        <Button disabled={item?.disabled ?? false} icon={item?.icon ?? null} loading={item?.loading ?? false} key={randomLetter()} color={item?.color ?? "default"} onClick={item?.callback} className="font-bold cursor-pointer" variant={item.btnVariant ?? "solid"} type={item.btnType ?? "default"}>{item.label ?? item.type.toUpperCase()}</Button>
+                                    )}
+                                </>
+                            ) : (
+                                <>
+                                    {show && (
+                                        <>
+                                            {item.extraType === "dropdown" ? (
+                                                <Dropdown
+                                                    {...openDropdown ? { open: openDropdown } : {}}
+                                                    {...openDropdown ? { onOpenChange: handleOpenChange } : {}}
+                                                    trigger={["click"]}
+                                                    placement='bottom'
+                                                    key={randomLetter()}
+                                                    menu={{
+                                                        items: item?.dropdownItems?.map((dropdownItem: ExtrasProps) => ({
+                                                            key: dropdownItem?.key || randomLetter(),
+                                                            label: dropdownItem.label ?? dropdownItem.type.toUpperCase(),
+                                                            icon: dropdownItem?.icon ?? null,
+                                                            // onClick: dropdownItem.type === "excel" ? () => console.log("excel") : dropdownItem?.callback,
+                                                            disabled: dropdownItem?.disabled ?? false,
+                                                            loading: dropdownItem?.loading ?? false,
+                                                            color: dropdownItem?.color ?? "default",
+                                                        })),
+                                                        onClick: async (props) => {
+                                                            const selectedDropdownItem = item.dropdownItems.find(r => r?.key === props.key);
+                                                            if (selectedDropdownItem) {
+                                                                await handleClick(selectedDropdownItem, columnItems, data);
                                                             }
-                                                        });
-                                                    }
-
-                                                    return {
-                                                        ...item,
-                                                        ...overrides,
-                                                    };
-                                                }), `${dropdownItem?.exportOptions?.fileNamePrefix ? `${dropdownItem?.exportOptions?.fileNamePrefix}_` : ""}${new Date().toString()}`)),
-                                                disabled: dropdownItem?.disabled ?? false,
-                                                loading: dropdownItem?.loading ?? false,
-                                                color: dropdownItem?.color ?? "default",
-                                            }))
-                                        }}
-                                    >
-                                        <Button disabled={item?.disabled ?? false} icon={item?.icon ?? null} loading={item?.loading ?? false} key={randomLetter()} color={item?.color ?? "default"} onClick={item?.callback} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button>
-                                    </Dropdown>
-                                ) : (
-                                    <Button disabled={item?.disabled ?? false} icon={item?.icon ?? null} loading={item?.loading ?? false} key={randomLetter()} color={item?.color ?? "default"} onClick={item?.callback} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button>
-                                )}
-                            </>
-                        ) : (
-                            <>
-                                {item.extraType === "dropdown" ? (
-                                    <Dropdown
-                                        trigger={["click"]}
-                                        key={randomLetter()}
-                                        menu={{
-                                            items: item?.dropdownItems?.map((dropdownItem: ExtrasProps) => ({
-                                                key: randomLetter(),
-                                                label: dropdownItem.label ?? dropdownItem.type.toUpperCase(),
-                                                icon: dropdownItem?.icon ?? null,
-                                                onClick: dropdownItem.type === "excel" ? () => console.log("excel") : dropdownItem?.callback,
-                                                disabled: dropdownItem?.disabled ?? false,
-                                                loading: dropdownItem?.loading ?? false,
-                                                color: dropdownItem?.color ?? "default",
-                                            }))
-                                        }}
-                                    >
-                                        <Button disabled={item?.disabled ?? false} icon={item?.icon ?? null} loading={item?.loading ?? false} key={randomLetter()} color={item?.color ?? "default"} onClick={item?.callback} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button>
-                                    </Dropdown>
-                                ) : (
-                                    <>
-                                        {item.type === "excel" ? <Button icon={item?.icon ?? null} disabled={item?.disabled ?? false} loading={item?.loading ?? false} key={item.type} color={item?.color ?? "primary"} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button> : <Button key={item.type} color={item?.color ?? "primary"} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button>}
-                                    </>
-                                )}
-                            </>
+                                                        },
+                                                    }}
+                                                >
+                                                    <Button onClick={(e) => e.preventDefault()} type={item.btnType ?? "default"} disabled={item?.disabled ?? false} icon={item?.icon ?? null} loading={item?.loading ?? false} key={randomLetter()} color={item?.color ?? "default"} className="font-bold cursor-pointer" variant={item.btnVariant ?? "solid"}>{item.label ?? item.type.toUpperCase()}</Button>
+                                                </Dropdown>
+                                            ) : (
+                                                <>
+                                                    {item.type === "excel" ? <Button type={item.btnType ?? "default"} icon={item?.icon ?? null} disabled={item?.disabled ?? false} loading={item?.loading ?? false} key={item.type} color={item?.color ?? "primary"} className="font-bold cursor-pointer" variant={item.btnVariant ?? "solid"}>{item.label ?? item.type.toUpperCase()}</Button> : <Button key={item.type} color={item?.color ?? "primary"} className="font-bold cursor-pointer" variant="solid">{item.label ?? item.type.toUpperCase()}</Button>}
+                                                </>
+                                            )}
+                                        </>
+                                    )}
+                                </>
+                            )
                         )
-                    ))}
-                </Flex>
+                    })}
+                </div>
 
                 <div className='flex flex-col md:!flex-row !space-x-2 !space-y-2 md:!space-y-0 justify-center md:!items-center mb-2 md:!ml-auto'>
 
@@ -491,8 +559,6 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
                             />
                         )}
 
-                        {/* {filterRender && React.createElement(filterRender)} */}
-
                         {typeof filterFunction === "function" && (
                             <Button onClick={filterFunction} variant="text" type="text" color="default">
                                 <FilterFilled />
@@ -510,12 +576,9 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
                     key={0}
                     columns={columnItems.map((col) => ({
                         ...col,
-                        // width: col.title === numberingTitle ? (isMobile ? 20 : 5) : col.width,
-                        render: (text: any, record) => (
+                        render: (text, record) => (
                             <React.Fragment key={text}>
-                                {/* <div> */}
                                 {col.render ? col.render(text, record) : text}
-                                {/* </div> */}
                             </React.Fragment>
                         ),
                     }))}
@@ -524,28 +587,32 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
                     onChange={handleTableChange}
                     rowKey={(record: any) => record?.key || record?.id || record?._id}
                     bordered={false}
-                    scroll={scroll === true ? { x: 1200 } : {}}
+                    {...scroll ? { scroll: { x: 1200 } } : {}}
                     showSorterTooltip={false}
                     ref={tableRef}
-                    expandable={expandable ? {
-                        onExpand: handleExpand,
-                        expandIcon: (props) => loadingRows?.[props.record?.id] === true ? <SyncOutlined className='!mr-2' spin={true} /> : (props.record?.child > 0 && expandable === true ? (props.expanded === false ? <PlusCircleOutlined className='!mr-2' onClick={(e) => props.onExpand(props.record, e)} /> : <MinusCircleOutlined className='!mr-2' onClick={(e) => props.onExpand(props.record, e)} />) : null),
+                    {...expandable ? {
+                        expandable: {
+                            onExpand: handleExpand,
+                            expandIcon: (props) => loadingRows?.[props.record?.id] === true ? <SyncOutlined className='!mr-2' spin={true} /> : (props.record?.child > 0 && expandable === true ? (props.expanded === false ? <PlusCircleOutlined className='!mr-2' onClick={(e) => props.onExpand(props.record, e)} /> : <MinusCircleOutlined className='!mr-2' onClick={(e) => props.onExpand(props.record, e)} />) : null),
+                        }
                     } : {}}
-                    rowSelection={useCheckbox ? {
-                        type: "checkbox",
-                        selectedRowKeys: checkedKeys, // ✅ bind the selection
-                        onChange: (selectedRowKeys, selectedRow) => {
-                            setCheckedRows(selectedRow);
-                            setCheckedKeys(selectedRowKeys);
-                            if (onCheckboxChange && typeof onCheckboxChange === "function") onCheckboxChange(selectedRowKeys, selectedRow);
-                        },
-                        getCheckboxProps: (record: any) => ({
-                            name: record.id,
-                            disabled: record?.disabled ?? false,
-                        }),
-                        fixed: true,
-                        columnWidth: 50,
-                    } : undefined}
+                    {...useCheckbox ? {
+                        rowSelection: {
+                            type: "checkbox",
+                            selectedRowKeys: checkedKeys, // ✅ bind the selection
+                            onChange: (selectedRowKeys, selectedRow) => {
+                                setCheckedRows(selectedRow);
+                                setCheckedKeys(selectedRowKeys);
+                                if (onCheckboxChange && typeof onCheckboxChange === "function") onCheckboxChange(selectedRowKeys, selectedRow);
+                            },
+                            getCheckboxProps: (record: any) => ({
+                                name: record.id,
+                                disabled: record?.disabled ?? false,
+                            }),
+                            fixed: true,
+                            columnWidth: 50,
+                        }
+                    } : {}}
                 // virtual
                 />
             )}

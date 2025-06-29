@@ -11,5 +11,6 @@ eventKontingenRoutes.post(path + "list", eventKontingenControllers.getListKontin
 eventKontingenRoutes.post(path + "save", eventKontingenControllers.saveKontingen);
 eventKontingenRoutes.post(path + "delete", eventKontingenControllers.deleteKontingen);
 eventKontingenRoutes.post(path + "get-by-event", eventKontingenControllers.getKontingenByEvent);
+eventKontingenRoutes.post(path + "update-status", eventKontingenControllers.updateStatus);
 
 export default eventKontingenRoutes;

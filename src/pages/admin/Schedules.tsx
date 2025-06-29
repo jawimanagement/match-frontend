@@ -4,6 +4,7 @@ import PoolSchedule from "@/component/admin/schedule/Pool";
 import { useApp } from "@/hooks/appStore";
 import AdminContainer from "@/component/extends/AdminContainer";
 import { Card } from "antd";
+import AllSchedule from "@/component/admin/schedule/All";
 
 export default function Schedules() {
     const selectedTabKeyIndex = 3;
@@ -14,11 +15,13 @@ export default function Schedules() {
     const tabList = [
         { label: "Battle", key: "battleSchedule" },
         { label: "Pool", key: "poolSchedule" },
+        { label: "All", key: "allSchedule" },
     ];
 
     const tabContents = {
         "battleSchedule": <BattleSchedule />,
         "poolSchedule": <PoolSchedule />,
+        "allSchedule": <AllSchedule />,
     };
 
     React.useEffect(() => {

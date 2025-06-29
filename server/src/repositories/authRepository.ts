@@ -65,7 +65,7 @@ const authRepository = {
                 throw new Error("User not found");
             }
 
-            const user = await jawiDB("user").select("*").where({ "id": user_id }).first();
+            const user = await jawiDB("user").select("name", "email", "password", "role_id").where({ "id": user_id }).first();
 
             return user as User;
         } catch (error: any) {

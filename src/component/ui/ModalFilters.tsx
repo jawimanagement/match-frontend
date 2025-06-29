@@ -6,6 +6,7 @@ import kategoriActions from "@/api/action/admin/kategori";
 import kelasActions from "@/api/action/admin/kelas";
 import { useApp } from "@/hooks/appStore";
 import { Button, Form, FormInstance, Modal, Select, Skeleton, Switch } from "antd";
+import clsx from "clsx"
 
 export interface ModalFiltersProps {
     onApply: (values: { [s: string]: any; }) => void;
@@ -15,6 +16,9 @@ export interface ModalFiltersProps {
     showStatus?: boolean;
     addMoreFilters?: React.JSX.Element;
     getFilterData?: (value: { [s: string]: any[] }) => void;
+    modalClassName?: string;
+    formClassName?: string;
+    formChildrenClassName?: string;
 }
 
 export default function ModalFilters({
@@ -25,6 +29,9 @@ export default function ModalFilters({
     showStatus = true,
     addMoreFilters = null,
     getFilterData,
+    modalClassName,
+    formClassName,
+    formChildrenClassName,
 }: ModalFiltersProps) {
     const params = { onApply, modalOpen, onClose, form, showStatus, getFilterData };
     const { setNotifier } = useApp();
@@ -140,6 +147,7 @@ export default function ModalFilters({
                 </Button>,
             ]}
             centered
+            className={clsx("", modalClassName)}
         >
             <Form
                 name="filterForm"
@@ -148,11 +156,11 @@ export default function ModalFilters({
                 autoComplete="off"
                 labelAlign="left"
                 labelWrap
-                // className="!space-y-1"
+                className={clsx("", formClassName)}
                 onFinish={handleSubmit}
                 initialValues={{ "status": true }}
             >
-                <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-x-4 my-4 !gap-y-0">
+                <div className={clsx("w-full grid grid-cols-1 md:grid-cols-2 gap-x-4 my-4 !gap-y-0", formChildrenClassName)}>
                     <Form.Item
                         name={"event_id"}
                         label="Event"

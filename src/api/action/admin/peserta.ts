@@ -51,6 +51,16 @@ const updateGroupID = async (id: string) => {
     }
 }
 
+const updateStatus = async (id: string) => {
+    const api = await getAdminApiInstance();
+    try {
+        const response = await api.post("event/peserta/update-status", { id });
+        return response.data as SuccessResponse;
+    } catch (error: any) {
+        throw new Error(error);
+    }
+}
+
 const save = async (params: any) => {
     const api = await getAdminApiInstance();
     try {
@@ -79,6 +89,7 @@ const pesertaActions = {
     getTeamMembers,
     saveTeamMembers,
     getByDetail,
+    updateStatus,
 }
 
 export default pesertaActions;

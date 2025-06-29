@@ -10,6 +10,9 @@ import kategoriRoutes from './kategori';
 import authRoutes from './auth';
 import lottingRoutes from './lotting';
 import scheduleRoutes from './schedule';
+import eventDetailRouter from './event/eventDetail';
+import winnerRouter from './winner';
+import medalRulesRoutes from './medalRules';
 
 const router = Router();
 
@@ -24,5 +27,8 @@ router.use(kelasRoutes);
 router.use(kategoriRoutes);
 router.use(lottingRoutes);
 router.use(scheduleRoutes);
+router.use(eventDetailRouter);
+router.use(winnerRouter);
+router.use(medalRulesRoutes);
 
 export default router;

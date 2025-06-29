@@ -32,10 +32,21 @@ const getByEvent = async (eventId: string) => {
     }
 }
 
+const updateStatus = async (id: string) => {
+    const api = await getAdminApiInstance();
+    try {
+        const response = await api.post("event/kontingen/update-status", { id });
+        return response.data as SuccessResponse;
+    } catch (error: any) {
+        throw new Error(error);
+    }
+}
+
 const kontingenAction = {
     save,
     remove,
     getByEvent,
+    updateStatus,
 }
 
 export default kontingenAction;

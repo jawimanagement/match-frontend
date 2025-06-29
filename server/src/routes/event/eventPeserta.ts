@@ -15,5 +15,6 @@ eventPesertaRoutes.post(path + "update-group-id", eventPesertaControllers.update
 eventPesertaRoutes.post(path + "get-team-members", eventPesertaControllers.getTeamMembers);
 eventPesertaRoutes.post(path + "save-team-members", eventPesertaControllers.saveTeamMembers);
 eventPesertaRoutes.post(path + "get-by-detail", eventPesertaControllers.getByDetail);
+eventPesertaRoutes.post(path + "update-status", eventPesertaControllers.updateStatus);
 
 export default eventPesertaRoutes;
