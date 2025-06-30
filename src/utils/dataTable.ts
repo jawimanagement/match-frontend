@@ -138,9 +138,15 @@ const exportToPDF = async (
             let val = cellValue ?? extractTextFromJSX(col?.render?.(undefined, row));
 
             const reg = /\n{2,}/g;
-            // console.log({ reg: reg.test(val) });
-            if (reg.test(val) && typeof val === "string") {
-                val = val.replace(reg, "\n").trimEnd();
+            const reg2 = /\n{1,}/g;
+            console.log({ reg: reg.test(val), val });
+            if (typeof val === "string") {
+                if (reg.test(val)) {
+                    val = val.replace(reg, "\n").trimEnd();
+                }
+                if (reg2.test(val)) {
+                    val = val.replace(reg2, "\n").trimEnd();
+                }
             }
 
             return val ?? "";

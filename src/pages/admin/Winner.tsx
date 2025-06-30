@@ -100,7 +100,7 @@ export default function Winner() {
             searchable: true,
             render: (_: any, data: { requiredCategories: number, minimumAthletesContingent: number, name: string }) => (
                 <>
-                    {(data.requiredCategories < 1 || data.minimumAthletesContingent < 1) ? <span key={data.name} className="text-red-500">{data.name}{data.requiredCategories < 1 && <>{" "}<Tooltip title="One or more of required categories are not applied"><QuestionCircleOutlined className="!mb-auto" /></Tooltip></>}{data.minimumAthletesContingent < 1 && <>{" "}<Tooltip title="Athletes count are less than minimum athleted"><QuestionCircleOutlined className="!mb-auto" /></Tooltip></>}</span> : data.name}
+                    {(data.requiredCategories < 1 || data.minimumAthletesContingent < 1) ? <span key={data.name} className="text-red-500">{data.name}{data.requiredCategories < 1 && <>{" "}<Tooltip title="One or more of required categories are not applied">*</Tooltip></>}{data.minimumAthletesContingent < 1 && <>{" "}<Tooltip title="Athletes count are less than minimum athleted">*</Tooltip></>}</span> : data.name}
                 </>
             ),
         },

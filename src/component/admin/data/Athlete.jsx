@@ -117,7 +117,7 @@ export default function Athlete() {
                 // 0 = less, 2 = over
                 return (
                     <>
-                        {data.group_count !== 1 ? <span className="text-red-500">{value} {<Tooltip title={data.group_count === 0 ? "This athletes's Team Members count are currently less than expected" : "This athletes's Team Members count are currently more than expected"}><QuestionCircleFilled className="!text-gray-600 !text-xs" /></Tooltip>}</span> : value}
+                        {data.group_count !== 1 ? <span className="text-red-500">{value} {<Tooltip title={data.group_count === 0 ? "This athletes's Team Members count are currently less than expected" : "This athletes's Team Members count are currently more than expected"}>*</Tooltip>}</span> : value}
                     </>
                 )
             },

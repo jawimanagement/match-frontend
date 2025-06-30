@@ -13,6 +13,7 @@ import scheduleRoutes from './schedule';
 import eventDetailRouter from './event/eventDetail';
 import winnerRouter from './winner';
 import medalRulesRoutes from './medalRules';
+import mvpRoutes from './mvp';
 
 const router = Router();
 
@@ -30,5 +31,6 @@ router.use(scheduleRoutes);
 router.use(eventDetailRouter);
 router.use(winnerRouter);
 router.use(medalRulesRoutes);
+router.use(mvpRoutes);
 
 export default router;

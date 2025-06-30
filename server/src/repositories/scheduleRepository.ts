@@ -6,6 +6,7 @@ import logger from "../services/logger";
 import { randomUUID } from "crypto";
 import middleware from "../config/middleware";
 import { ENV } from "../config/env";
+import jawiConstants from "../utils/costants";
 
 export interface SaveScheduleParams {
     id?: string;
@@ -355,6 +356,7 @@ const batlle = {
                     win_by: params.winBy,
                     updated_by: user.id,
                     updated_at: new Date(),
+                    ...(jadwalData?.score === null ? { score: JSON.stringify(jawiConstants.finalScoreData) } : {}),
                 };
 
                 await trx("jadwal").where({ id: params.id }).update(data);
