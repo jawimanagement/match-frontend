@@ -1,9 +1,21 @@
+import { ENV } from "../config/env";
 import jawiDB from "../services/knexJawiDB";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 
 /**
- * @todo filter medal results with rules iff exist
+ * @todo filter medal results for the medals conversion logic
  */
+
+interface OtherRulesProps {
+    requiredCategories: { value: number, categories: string };
+    minimumAthletesContingent: number;
+}
+
+interface MedalRulesFilterProps {
+    queryString: string;
+    convertMedalQuery: string;
+    otherRules: OtherRulesProps;
+}
 
 const winnerRepository = {
     async list(params: DataTableRequest) {
@@ -82,21 +94,95 @@ const winnerRepository = {
     },
 
     async listMedals(params: DataTableRequest) {
+
+        // apply medal rules filtering
+        const applyMedalRulesFilter = (medalRules: any[]): MedalRulesFilterProps => {
+            let queryString: string = "AND 1=1";
+            let convertMedalQuery: string = "";
+            let otherRules: OtherRulesProps = { requiredCategories: { value: 0, categories: "" }, minimumAthletesContingent: 0 };
+            for (let i = 0; i < medalRules.length; i++) {
+                switch (medalRules[i].name as string) {
+
+                    case ENV.MEDAL_RULES.CONVERT_MEDAL as string:
+                        if (medalRules[i].input !== null) {
+                            let categoryQuery: string = "";
+                            if (Array.isArray(medalRules[i].categories) && Array.from(medalRules[i].categories).length > 0) {
+                                const c = Array.from(medalRules[i].categories);
+                                categoryQuery += ` AND ed.kategori_id IN ('${c.join("', '")}')`;
+                            }
+                            queryString += ` AND (SELECT COUNT(DISTINCT(ep.id)) FROM event_peserta ep INNER JOIN event_detail ed ON ed.id = ep.event_detail_id WHERE ep.event_id = '${medalRules[i].event_id}' AND ep.kontingen_id = event_kontingen.id ${categoryQuery} LIMIT 1) > ${medalRules[i].input}`
+                        }
+                        break;
+
+                    case ENV.MEDAL_RULES.EXCLUDE_CATEGORY as string:
+                        if (Array.isArray(medalRules[i].categories) && Array.from(medalRules[i].categories).length > 0) {
+                            const c = Array.from(medalRules[i].categories);
+                            queryString += ` AND w.event_detail_id NOT IN ('${c.join("', '")}')`;
+                        }
+                        break;
+
+                    case ENV.MEDAL_RULES.MINIMUM_ATHLETES_A_CATEGORY as string:
+                        if (medalRules[i].input !== null) {
+                            let categoryQuery: string = "";
+                            if (Array.isArray(medalRules[i].categories) && Array.from(medalRules[i].categories).length > 0) {
+                                const c = Array.from(medalRules[i].categories);
+                                categoryQuery += ` AND epp.event_detail_id IN ('${c.join("', '")}')`;
+                            }
+                            const a = `(SELECT edd.id FROM event_detail edd WHERE (SELECT COUNT(DISTINCT(epp.group_id)) FROM event_peserta epp WHERE epp.event_detail_id = edd.id AND epp.kontingen_id = event_kontingen.id ${categoryQuery} LIMIT 1) < ${medalRules[i].input} AND edd.event_id = '${medalRules[i].event_id}')`;
+                            queryString += ` AND w.event_detail_id NOT IN ${a}`
+                        }
+                        break;
+
+                    case ENV.MEDAL_RULES.REQUIRED_CATEGORIES_A_CONTINGENT as string:
+                        if (Array.isArray(medalRules[i].categories) && Array.from(medalRules[i].categories).length > 0) {
+                            let categoryData: string = "";
+                            const c = Array.from(medalRules[i].categories);
+                            categoryData += `('${c.join("', '")}')`;
+                            otherRules.requiredCategories = { categories: categoryData, value: 1 }
+                        }
+                        break;
+
+                    case ENV.MEDAL_RULES.MINIMUM_ATHLETES_A_CONTINGENT as string:
+                        if (medalRules[i].input !== null) {
+                            otherRules.minimumAthletesContingent = medalRules[i].input as number;
+                        }
+                        break;
+                }
+            }
+
+            return { queryString, convertMedalQuery, otherRules };
+        }
+
+        let buildQuery: MedalRulesFilterProps = { queryString: "", convertMedalQuery: "", otherRules: { requiredCategories: { value: 0, categories: "" }, minimumAthletesContingent: 0 } };
+
+        if (Array.isArray(params.filter) && params.filter.filter(item => item.column === "event_kontingen.event_id").length > 0) {
+            const event_id = params.filter.filter(item => item.column === "event_kontingen.event_id")[0].value;
+            const rulesQuery = jawiDB("medal_rules").where({ event_id });
+
+            const medalRules = await rulesQuery;
+
+            buildQuery = applyMedalRulesFilter(medalRules);
+
+            console.log({ buildQuery });
+        }
+
         const baseQuery = jawiDB("event_kontingen")
             .innerJoin("events", "events.id", "event_kontingen.event_id")
             .select(
                 "event_kontingen.id",
                 "event_kontingen.name",
-                jawiDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level IN (3, 4) LIMIT 1) as bronze`),
-                jawiDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level = 2 LIMIT 1) as silver`),
-                jawiDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level = 1 LIMIT 1) as gold`),
-                jawiDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level IN (1, 2, 3, 4) LIMIT 1) as total`),
+                jawiDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level IN (3, 4) ${buildQuery.queryString} LIMIT 1) as bronze`),
+                jawiDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level = 2 ${buildQuery.queryString} LIMIT 1) as silver`),
+                jawiDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level = 1 ${buildQuery.queryString} LIMIT 1) as gold`),
+                jawiDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level IN (1, 2, 3, 4) ${buildQuery.queryString} LIMIT 1) as total`),
+                jawiDB.raw(`${buildQuery.otherRules.requiredCategories.categories.length > 0 && buildQuery.otherRules.requiredCategories.value > 0 ? `(CASE WHEN (SELECT COUNT(DISTINCT(ep.event_detail_id)) FROM event_peserta ep WHERE ep.kontingen_id = event_kontingen.id AND ep.event_detail_id IN ${buildQuery.otherRules.requiredCategories.categories} LIMIT 1) < ${buildQuery.otherRules.requiredCategories.value} THEN 0 ELSE 1 END)` : `1`} as requiredCategories`),
+                jawiDB.raw(`${buildQuery.otherRules.minimumAthletesContingent > 0 ? `(CASE WHEN (SELECT COUNT(DISTINCT(ep.group_id)) FROM event_peserta ep WHERE ep.kontingen_id = event_kontingen.id LIMIT 1) < ${buildQuery.otherRules.minimumAthletesContingent} THEN 0 ELSE 1 END)` : `1`} as minimumAthletesContingent`)
             )
             .where({ "event_kontingen.status": 1 })
-            .orderByRaw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level IN (1, 2, 3, 4) LIMIT 1) DESC`)
-            .orderByRaw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level = 1 LIMIT 1) DESC`)
-            .orderByRaw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level = 2 LIMIT 1) DESC`)
-            .orderByRaw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level IN (3, 4) LIMIT 1) DESC`)
+            .orderBy("total", "desc")
+            .orderBy("gold", "desc")
+            .orderBy("silver", "desc")
+            .orderBy("gold", "desc")
 
         let sortDir = "";
         let sortColumn = "";

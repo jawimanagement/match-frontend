@@ -9,7 +9,7 @@ export default function AdminContainer({ children }) {
                     {/* <AdminBreadCrumb /> */}
                 </div>
             </div>
-            <div className="p-4 min-h-screen">
+            <div className="p-4 min-h-screen my-4">
                 {children}
             </div>
 

@@ -2,8 +2,8 @@ import AdminContainer from "@/component/extends/AdminContainer";
 import DataTable, { DataTableRef } from "@/component/ui/DataTable";
 import ModalFilters from "@/component/ui/ModalFilters";
 import dataTableUtils from "@/utils/dataTable";
-import { ExportOutlined, FileExcelOutlined, FilePdfOutlined, SyncOutlined } from "@ant-design/icons";
-import { Card, Divider, Form, Select, Tag } from "antd";
+import { ExportOutlined, FileExcelOutlined, FilePdfOutlined, QuestionCircleFilled, QuestionCircleOutlined, SyncOutlined } from "@ant-design/icons";
+import { Card, Divider, Form, Select, Tag, Tooltip } from "antd";
 import React from "react";
 
 export default function Winner() {
@@ -69,8 +69,8 @@ export default function Winner() {
             render: (_: any, data: { athletes: string[] }) => {
                 return (
                     <div className="flex flex-col justify-center items-center">
-                        {Array.from(data.athletes).map((item: string) => (
-                            <span className="text-xs">{item}</span>
+                        {Array.from(data.athletes).map((item: string, idx: number) => (
+                            <span key={idx} className="text-xs">{item}</span>
                         ))}
                     </div>
                 )
@@ -95,9 +95,14 @@ export default function Winner() {
     const medalColumns = [
         {
             title: "Contingent",
-            dataIndex: "name",
+            key: "contingentName",
             alias: "event_kontingen.name",
             searchable: true,
+            render: (_: any, data: { requiredCategories: number, minimumAthletesContingent: number, name: string }) => (
+                <>
+                    {(data.requiredCategories < 1 || data.minimumAthletesContingent < 1) ? <span key={data.name} className="text-red-500">{data.name}{data.requiredCategories < 1 && <>{" "}<Tooltip title="One or more of required categories are not applied"><QuestionCircleOutlined className="!mb-auto" /></Tooltip></>}{data.minimumAthletesContingent < 1 && <>{" "}<Tooltip title="Athletes count are less than minimum athleted"><QuestionCircleOutlined className="!mb-auto" /></Tooltip></>}</span> : data.name}
+                </>
+            ),
         },
         {
             title: "Medals",

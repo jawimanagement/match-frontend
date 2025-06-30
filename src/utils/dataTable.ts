@@ -5,7 +5,7 @@ import autoTable from "jspdf-autotable";
 const flattenColumns = (cols: any[]): any[] => {
     const result: any[] = [];
     cols.forEach(col => {
-        if (col.children) {
+        if (col?.children) {
             result.push(...flattenColumns(col.children));
         } else {
             result.push(col);
@@ -43,7 +43,7 @@ const exportToExcel = async (columns: any[], data: any[], filename: string) => {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet("Sheet1");
 
-    const isGrouped = columns.some(col => Array.isArray(col.children));
+    const isGrouped = columns.some(col => Array.isArray(col?.children));
     const flatColumns = isGrouped
         ? flattenColumns(columns)
         : columns;
@@ -121,7 +121,7 @@ const exportToPDF = async (
 ) => {
     const doc = new jsPDF(orientation);
 
-    const isGrouped = columns.some(col => Array.isArray(col.children));
+    const isGrouped = columns.some(col => Array.isArray(col?.children));
     const flatColumns = isGrouped ? flattenColumns(columns) : columns;
 
     const filteredColumns = flatColumns.filter(
