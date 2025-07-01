@@ -18,10 +18,34 @@ const battle = {
             throw new Error(error);
         }
     },
+    async setWinner(params: { id: string, winBy: number, corner: number }) {
+        const api = await getAdminApiInstance();
+        try {
+            const response = await api.post("schedule/battle/set-winner", params);
+            return response.data as SuccessResponse;
+        } catch (error: any) {
+            throw new Error(error);
+        }
+    },
+}
+
+const pool = {
+    async save(params: { [s: string]: any }) {
+        const api = await getAdminApiInstance();
+        try {
+            const response = await api.post("schedule/pool/save", params);
+            return response.data as SuccessResponse;
+        } catch (error: any) {
+            throw new Error(error);
+        }
+    },
+}
+
+const all = {
     async info(id: string) {
         const api = await getAdminApiInstance();
         try {
-            const response = await api.post("schedule/battle/info", { id });
+            const response = await api.post("schedule/all/info", { id });
             return response.data as DataResponse;
         } catch (error: any) {
             throw new Error(error);
@@ -30,16 +54,7 @@ const battle = {
     async remove(id: string) {
         const api = await getAdminApiInstance();
         try {
-            const response = await api.post("schedule/battle/delete", { id });
-            return response.data as SuccessResponse;
-        } catch (error: any) {
-            throw new Error(error);
-        }
-    },
-    async setWinner(params: { id: string, winBy: number, corner: number }) {
-        const api = await getAdminApiInstance();
-        try {
-            const response = await api.post("schedule/battle/set-winner", params);
+            const response = await api.post("schedule/all/delete", { id });
             return response.data as SuccessResponse;
         } catch (error: any) {
             throw new Error(error);
@@ -67,6 +82,8 @@ const battle = {
 
 const scheduleActions = {
     battle,
+    pool,
+    all,
 }
 
 export default scheduleActions;

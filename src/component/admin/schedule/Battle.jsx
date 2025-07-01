@@ -40,7 +40,7 @@ export default function BattleSchedule() {
     const handleEditData = async (/** @type {string} */ id) => {
         setLoading((prev) => ({ ...prev, [0]: true }));
         setModalScheduleOpen(true);
-        await scheduleActions.battle.info(id)
+        await scheduleActions.all.info(id)
             .then(async (response) => {
                 console.log({ response });
                 const { id, blue_corner: blueCorner, red_corner: redCorner, cualification, event_id: eventId, gender_id: genderId, golongan_id: golonganId, kategori_id: kategoriId, kelas_id: kelasId, partai, pool, sesi, arena, date } = response.data;
@@ -359,7 +359,7 @@ export default function BattleSchedule() {
         console.log({ data, payloads });
 
         setLoading((prev) => ({ ...prev, [3]: true }))
-        await scheduleActions.battle.editProperties(payloads)
+        await scheduleActions.all.editProperties(payloads)
             .then((response) => {
                 setNotifier({ type: "success", description: response.message });
                 tableRef.current.resetCheckbox();
@@ -457,7 +457,7 @@ export default function BattleSchedule() {
 
     const handleSaveOrder = async () => {
         setLoading((prev) => ({ ...prev, [4]: true }));
-        await scheduleActions.battle.moveOrdering(checkedKeys)
+        await scheduleActions.all.moveOrdering(checkedKeys)
             .then((response) => {
                 setNotifier({ type: "success", description: response.message });
                 tableRef.current.resetCheckbox();

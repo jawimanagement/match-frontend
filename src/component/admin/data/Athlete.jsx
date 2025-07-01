@@ -433,7 +433,10 @@ export default function Athlete() {
                                 showSearch
                                 options={kategori}
                                 placeholder="Select Category"
-                                allowClear />
+                                allowClear
+                                mode="multiple"
+                                maxTagCount={"responsive"}
+                            />
                         </Form.Item>
 
                         <Form.Item
@@ -445,7 +448,10 @@ export default function Athlete() {
                             <Select
                                 options={gender}
                                 placeholder="Select Gender"
-                                allowClear />
+                                allowClear
+                                mode="multiple"
+                                maxTagCount={"responsive"}
+                            />
                         </Form.Item>
 
                         <Form.Item
@@ -469,7 +475,10 @@ export default function Athlete() {
                                 showSearch
                                 options={golongan}
                                 placeholder="Select Group"
-                                allowClear />
+                                allowClear
+                                mode="multiple"
+                                maxTagCount={"responsive"}
+                            />
                         </Form.Item>
 
                         <Form.Item
@@ -493,7 +502,10 @@ export default function Athlete() {
                                 showSearch
                                 options={kelas}
                                 placeholder="Select Class"
-                                allowClear />
+                                allowClear
+                                mode="multiple"
+                                maxTagCount={"responsive"}
+                            />
                         </Form.Item>
                     </div>
                 </Form>

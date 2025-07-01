@@ -46,7 +46,11 @@ const filtersQuery = (builder: any, params: DataTableRequest) => {
         for (let i = 0; i < params.filter.length; i++) {
             if (params.filter[i].column && params.filter[i].value) {
                 // console.log({ c: params.filter[i].column, v: params.filter[i].value });
-                builder.where(params.filter[i].column, params.filter[i].value);
+                if (Array.isArray(params.filter[i].value)) {
+                    if (Array.from(params.filter[i].value).length > 0) builder.whereIn(params.filter[i].column, params.filter[i].value);
+                } else {
+                    builder.where(params.filter[i].column, params.filter[i].value);
+                }
             }
         }
     }

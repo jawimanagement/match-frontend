@@ -7,8 +7,11 @@ import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 
 const mvpRepository = {
     async list(params: DataTableRequest) {
+
+        const nextPartaiQuery = (corner: "red" | "blue") => `(SELECT j.partai FROM jadwal j WHERE j.event_id = jadwal.event_id AND j.kategori_id = jadwal.kategori_id AND j.golongan_id = jadwal.golongan_id AND j.gender_id = jadwal.gender_id AND j.kelas_id = jadwal.kelas_id AND j.pool = jadwal.pool AND j.${corner}_bye = jadwal.partai AND j.winner IS NULL AND j.id != jadwal.id LIMIT 1)`
+
         const baseQuery = jawiDB("jadwal")
-            .innerJoin("event_peserta", "event_peserta.id", "jadwal.winner")
+            .innerJoin("event_peserta", "event_peserta.group_id", "jadwal.winner")
             .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
             .innerJoin("kategori", "jadwal.kategori_id", "kategori.id")
             .innerJoin("golongan", "jadwal.golongan_id", "golongan.id")
@@ -42,11 +45,26 @@ const mvpRepository = {
                 "event_kontingen.name as kontingen",
 
                 jawiDB.raw("(SELECT j.cualification FROM jadwal j WHERE j.winner = event_peserta.group_id ORDER BY FIELD(j.cualification, 3, 2) LIMIT 1) as cualification"),
+
+                'gender.alias as gender',
+                'golongan.name as group',
+                'kategori.name as kategori',
+                'kelas_tdg.name as kelas',
+
+                jawiDB.raw(`IFNULL(${nextPartaiQuery('red')}, ${nextPartaiQuery('blue')}) as nextPartai`),
             )
             .whereRaw("jadwal.winner NOT IN (SELECT w.group_id FROM winner w WHERE w.level IN (2, 3, 4) AND w.event_detail_id = event_peserta.event_detail_id)")
             .whereIn("jadwal.cualification", [2, 3]) // semi final and grand final
             .where({ "jadwal.schedule_type": 1 })
             .whereRaw("jadwal.score IS NOT NULL")
+            .whereRaw("jadwal.winner IS NOT NULL")
+            .orderBy("totalScore", "desc")
+            .orderBy("totalPeringatanScore", "asc")
+            .orderBy("totalHukumScore", "asc")
+            .orderBy("totalBinaScore", "asc")
+            .orderBy("totalJatuhanScore", "desc")
+            .orderBy("totalTendanganScore", "desc")
+            .orderBy("totalPukulanScore", "desc")
             .groupBy("jadwal.winner");
 
         baseQuery.where(builder => {
@@ -67,7 +85,7 @@ const mvpRepository = {
         if (sortColumn !== "" && sortDir !== "") baseQuery.orderBy(sortColumn, sortDir);
 
         const countQuery = jawiDB("jadwal")
-            .innerJoin("event_peserta", "event_peserta.id", "jadwal.winner")
+            .innerJoin("event_peserta", "event_peserta.group_id", "jadwal.winner")
             .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
             .innerJoin("kategori", "jadwal.kategori_id", "kategori.id")
             .innerJoin("golongan", "jadwal.golongan_id", "golongan.id")

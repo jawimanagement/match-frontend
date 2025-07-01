@@ -53,5 +53,13 @@ export default defineConfig({
         }
       }
     }
-  }
+  },
+  server: {
+    watch: {
+      ignored: [
+        // Ignore changes in the "server" folder
+        '**/server/**',
+      ],
+    },
+  },
 })

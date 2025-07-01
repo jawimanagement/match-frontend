@@ -4,6 +4,8 @@ import jawiDB from "../services/knexJawiDB";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import middleware from "../config/middleware";
 import logger from "../services/logger";
+import customFunctions from "../utils/customFunctions";
+import { ENV } from "../config/env";
 // import { ENV } from "../config/env";
 
 export interface savePesertaParams {
@@ -303,12 +305,11 @@ const eventPesertaRepository = {
     },
 
     async getByDetail(params: GetByDetailParams) {
-
-        const pesertaData: any[] = await jawiDB("event_peserta")
+        const query = jawiDB("event_peserta")
             .innerJoin("peserta", "peserta.id", "event_peserta.peserta_id")
             .innerJoin("event_detail", "event_detail.id", "event_peserta.event_detail_id")
             .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
-            .select("event_peserta.group_id as id", "peserta.name", "event_kontingen.name as kontingen")
+            .select("event_peserta.group_id as id", "event_kontingen.name as kontingen")
             .where({
                 "event_detail.event_id": params.eventId,
                 "event_detail.kategori_id": params.kategoriId,
@@ -316,8 +317,36 @@ const eventPesertaRepository = {
                 "event_detail.gender_id": params.genderId,
                 "event_detail.kelas_id": params.kelasId ?? null,
             })
-            .whereRaw(jawiDB.raw(`(SELECT COUNT(u.id) FROM undian u WHERE u.event_id = event_peserta.event_id AND u.group_id = event_peserta.group_id LIMIT 1) > 0`))
-            .groupBy("event_peserta.group_id");
+            .groupBy("event_peserta.group_id")
+            .whereRaw(jawiDB.raw(`(SELECT COUNT(ep.id) FROM event_peserta ep WHERE ep.group_id = event_peserta.group_id AND ep.status = 1 LIMIT 1) >= (SELECT k.min_athlete FROM kategori k WHERE k.id = event_detail.kategori_id LIMIT 1)`))
+            .whereRaw(jawiDB.raw(`(SELECT COUNT(ep.id) FROM event_peserta ep WHERE ep.group_id = event_peserta.group_id AND ep.status = 1 LIMIT 1) <= (SELECT k.max_athlete FROM kategori k WHERE k.id = event_detail.kategori_id LIMIT 1)`))
+
+        if ([ENV.KATEGORI.TANDING, ENV.KATEGORI.TANDING_PEMASALAN].includes(params.kategoriId)) {
+            query.whereRaw(jawiDB.raw(`(SELECT COUNT(u.id) FROM undian u WHERE u.event_id = event_peserta.event_id AND u.group_id = event_peserta.group_id LIMIT 1) > 0`))
+        }
+
+        const pesertaData = await query;
+
+        for (let i = 0; i < pesertaData.length; i++) {
+            const pesertaDataMaps: { name: string, kontingen: string }[] = await jawiDB("event_peserta")
+                .innerJoin("peserta", "peserta.id", "event_peserta.peserta_id")
+                .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
+                .select("peserta.name", "event_kontingen.name as kontingen")
+                .where({ "event_peserta.group_id": pesertaData[i].id as string });
+
+            const athleteName = pesertaDataMaps.map(p => ({ name: p.name }));
+
+            let athleteArray: string[] = [];
+            if (athleteName.length > 1) {
+                athleteArray = customFunctions.getLongestWord(athleteName);
+            } else if (athleteName.length === 1) {
+                athleteArray = [athleteName[0].name];
+            }
+
+            if (pesertaData.length > 0) {
+                pesertaData[i]["name"] = athleteArray.join(", ");
+            }
+        }
 
         const jadwalData: any[] = await jawiDB("jadwal")
             .select(

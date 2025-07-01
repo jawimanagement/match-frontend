@@ -90,7 +90,7 @@ type DataTablePayloads = {
     }[]
 }
 
-const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, defaultPageSize = 10, addNewDataButton = null, extra = [], scroll = true, afterFirstLoad, showNumbering = false, numberingTitle = "No", expandable = false, expandOptions, filterFunction, useCheckbox = false, pageSizeOptions = [10, 25, 50, 100], onCheckboxChange, fetchCallback }, ref) => {
+const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, defaultPageSize = 10, addNewDataButton = null, extra = [], scroll = true, afterFirstLoad, showNumbering = false, numberingTitle = "No", expandable = false, expandOptions, filterFunction, useCheckbox = false, pageSizeOptions = [10, 25, 50, 100], onCheckboxChange, fetchCallback, ...rest }, ref) => {
     const [data, setData] = useState<any[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
     const [pagination, setPagination] = useState({ current: 1, pageSize: defaultPageSize, total: 0, pageSizeOptions: pageSizeOptions });
@@ -572,6 +572,7 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
             </Flex>
             {loading ? (<LoadingTable columns={columnItems} rows={pagination.pageSize} />) : (
                 <Table
+                    {...rest}
                     sticky={true}
                     key={0}
                     columns={columnItems.map((col) => ({

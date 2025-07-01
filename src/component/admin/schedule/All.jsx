@@ -65,12 +65,16 @@ export default function AllSchedule() {
         {
             title: "Blue Corner",
             key: "blueCorner",
-            render: (/** @type {any} */ _, /** @type {{ blue_athletes: string, contingent_blue : string, winner : string | null, blue_corner : string }} */ data) => {
+            render: (/** @type {any} */ _, /** @type {{ blue_athletes: string, contingent_blue : string, winner : string | null, blue_corner : string, schedule_type : number, }} */ data) => {
                 return (
-                    <div className="flex flex-col justify-center items-center">
-                        <span className={`text-xs text-gray-500 ${(data.winner !== null && data.winner !== data.blue_corner) && "bg-yellow-300"}`}>{data.blue_athletes}</span>
-                        <span className={`font-semibold ${(data.winner !== null && data.winner !== data.blue_corner) && "bg-yellow-300"}`}>{data.contingent_blue}</span>
-                    </div>
+                    <>
+                        {data.schedule_type === 1 ? (
+                            <div className="flex flex-col justify-center items-center">
+                                <span className={`text-xs text-gray-500 ${(data.winner !== null && data.winner !== data.blue_corner) && "bg-yellow-300"}`}>{data.blue_athletes}</span>
+                                <span className={`font-semibold ${(data.winner !== null && data.winner !== data.blue_corner) && "bg-yellow-300"}`}>{data.contingent_blue}</span>
+                            </div>
+                        ) : "-"}
+                    </>
                 )
             },
             align: "center",
@@ -184,7 +188,7 @@ export default function AllSchedule() {
         console.log({ data, payloads });
 
         setLoading((prev) => ({ ...prev, [3]: true }))
-        await scheduleActions.battle.editProperties(payloads)
+        await scheduleActions.all.editProperties(payloads)
             .then((response) => {
                 setNotifier({ type: "success", description: response.message });
                 tableRef.current.resetCheckbox();
@@ -282,7 +286,7 @@ export default function AllSchedule() {
 
     const handleSaveOrder = async () => {
         setLoading((prev) => ({ ...prev, [4]: true }));
-        await scheduleActions.battle.moveOrdering(checkedKeys)
+        await scheduleActions.all.moveOrdering(checkedKeys)
             .then((response) => {
                 setNotifier({ type: "success", description: response.message });
                 tableRef.current.resetCheckbox();
