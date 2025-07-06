@@ -1,6 +1,6 @@
 import { Button, Card, Form, Input } from "antd";
 import { useState } from "react";
-import { LeftOutlined } from "@ant-design/icons";
+import { LeftOutlined, UserOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/authStore";
 import { useApp } from "@/hooks/appStore";
@@ -38,7 +38,7 @@ function AdminLogin() {
 
     return (
         <div className="p-4 flex justify-center">
-            <Card className="w-full !max-w-lg hover:!shadow-xl">
+            <Card className="w-full !max-w-md hover:!shadow-xl">
                 <CardHeader />
                 <Form
                     name="adminLoginForm"
@@ -55,7 +55,7 @@ function AdminLogin() {
                         rules={[{ required: true, message: "Please input your username" }]}
 
                     >
-                        <Input className="!mt-3" variant="underlined" placeholder="Username or email" />
+                        <Input variant="underlined" placeholder="Username or email" suffix={<UserOutlined className="!text-gray-500 hover:!text-gray-700" />} />
                     </Form.Item>
 
                     <Form.Item
@@ -64,7 +64,7 @@ function AdminLogin() {
                         rules={[{ required: true, message: "Please input your password" }]}
                     // className="py-0"
                     >
-                        <Input.Password className="!mt-3" variant="underlined" placeholder="Password" />
+                        <Input.Password variant="underlined" placeholder="Password" />
                     </Form.Item>
 
                     <Form.Item className="!mt-8">

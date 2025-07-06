@@ -1,5 +1,5 @@
 import React, { useState, useEffect, forwardRef, useImperativeHandle, useRef } from 'react';
-import { Table, Input, Button, Select, Flex, Skeleton, Dropdown } from 'antd';
+import { Table, Input, Button, Select, Flex, Skeleton, Dropdown, Badge } from 'antd';
 import { useApp } from '@/hooks/appStore';
 import { ColumnsType, TableProps } from 'antd/es/table';
 import { FilterFilled, MinusCircleOutlined, PlusCircleOutlined, SyncOutlined } from '@ant-design/icons';
@@ -66,6 +66,7 @@ type DataTableProps = {
     pageSizeOptions?: number[];
     onCheckboxChange?: (checkedKeys: React.Key[], checkedRows: any[]) => any;
     fetchCallback?: () => void;
+    isFiltered?: boolean;
 }
 
 export type DataTableRef = {
@@ -90,7 +91,7 @@ type DataTablePayloads = {
     }[]
 }
 
-const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, defaultPageSize = 10, addNewDataButton = null, extra = [], scroll = true, afterFirstLoad, showNumbering = false, numberingTitle = "No", expandable = false, expandOptions, filterFunction, useCheckbox = false, pageSizeOptions = [10, 25, 50, 100], onCheckboxChange, fetchCallback, ...rest }, ref) => {
+const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, defaultPageSize = 10, addNewDataButton = null, extra = [], scroll = true, afterFirstLoad, showNumbering = false, numberingTitle = "No", expandable = false, expandOptions, filterFunction, useCheckbox = false, pageSizeOptions = [10, 25, 50, 100], onCheckboxChange, fetchCallback, isFiltered, ...rest }, ref) => {
     const [data, setData] = useState<any[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
     const [pagination, setPagination] = useState({ current: 1, pageSize: defaultPageSize, total: 0, pageSizeOptions: pageSizeOptions });
@@ -561,7 +562,9 @@ const DataTable = forwardRef<DataTableRef, DataTableProps>(({ apiPath, columns, 
 
                         {typeof filterFunction === "function" && (
                             <Button onClick={filterFunction} variant="text" type="text" color="default">
-                                <FilterFilled />
+                                <Badge status='error' dot={isFiltered ?? false}>
+                                    <FilterFilled />
+                                </Badge>
                             </Button>
                         )}
 

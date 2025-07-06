@@ -12,6 +12,7 @@ export default function Winner() {
     const [filterData, setFilterData] = React.useState({});
     const [modalFilterOpen, setModalFilterOpen] = React.useState(false);
     const [filterForm] = Form.useForm();
+    const [isFiltered, setIsFiltered] = React.useState(false);
 
     const getFilterData = (value: { [s: string]: any[]; }) => setFilterData(value);
 
@@ -38,6 +39,7 @@ export default function Winner() {
         medalTableRef.current.filter(payloads);
         setModalFilterOpen(false);
         tableRef.current.resetCheckbox();
+        setIsFiltered(payloads.length > 0);
     }
 
     const columns = [
@@ -149,7 +151,7 @@ export default function Winner() {
                 modalOpen={modalFilterOpen}
                 onClose={() => setModalFilterOpen(false)}
                 formChildrenClassName="lg:grid-cols-2"
-                modalClassName="lg:!w-3xl"
+                // modalClassName="lg:!w-3xl"
                 addMoreFilters={(
                     <>
                         <Form.Item
@@ -192,6 +194,7 @@ export default function Winner() {
                         ]}
                         ref={tableRef}
                         filterFunction={() => setModalFilterOpen(true)}
+                        isFiltered={isFiltered}
                     // showNumbering
                     />
                     <Divider orientation="left" orientationMargin={0} className="!text-gray-400">Medals result</Divider>

@@ -191,88 +191,96 @@ export const generateSchedule = (groupIDs: string[]): any[] => {
 }
 
 export const generateBracketData = (teams: any[]) => {
-    const now = new Date().toISOString();
-    const totalTeams = teams.length;
-
-    if (totalTeams < 2) {
+    if (!teams || teams.length < 2) {
         throw new Error("At least 2 teams are required");
     }
 
-    const nextPowerOfTwo = Math.pow(2, Math.ceil(Math.log2(totalTeams)));
-    const paddedTeams = [...teams];
+    // Seed teams properly (higher seeds vs lower seeds)
+    const seededTeams = [...teams]
+        // .sort((a, b) => a.no - b.no)
+        .map((team, i) => ({
+            id: team.peserta_id,
+            name: team.athletes,
+            contingent: team.contingent,
+            seed: i + 1
+        }));
 
-    // Add nulls for BYEs if necessary
-    while (paddedTeams.length < nextPowerOfTwo) {
-        paddedTeams.push(null);
-    }
-
+    const totalTeams = seededTeams.length;
+    const rounds = Math.ceil(Math.log2(totalTeams));
+    const bracketSize = Math.pow(2, rounds);
     const matches = [];
     const matchMap = {};
-    let matchIdCounter = 1;
 
-    let round = 1;
-    let currentRoundTeams = paddedTeams.map((team, i) =>
-        team ? { id: `team-${i + 1}`, name: team, uuid: team?.uuid as string } : null
-    );
+    // Create first round matches with proper seeding
+    const firstRoundMatches = [];
+    for (let i = 0; i < bracketSize / 2; i++) {
+        const topSeed = seededTeams[i];
+        const bottomSeed = seededTeams[bracketSize - 1 - i];
 
-    let prevRoundMatchIds = [];
-
-    while (currentRoundTeams.length > 1) {
-        const nextRoundTeams = [];
-        const currentRoundMatchIds = [];
-
-        for (let i = 0; i < currentRoundTeams.length; i += 2) {
-            const teamA = currentRoundTeams[i];
-            const teamB = currentRoundTeams[i + 1];
-
-            if (teamA !== null || teamB !== null) {
-                matchIdCounter++;
-            }
-
-            const matchId = randomLetter(12);
-
-            const match = {
-                id: matchId,
-                name: `Partai ${i / 2 + 1}`,
-                tournamentRoundText: teamA !== null || teamB !== null ? (matchIdCounter - 1).toString() : "",
-                nextMatchId: null,
-                startTime: now,
-                state: "SCHEDULED",
-                participants: [teamA, teamB].filter(Boolean).map((team) => ({
-                    id: team.id,
-                    name: team.name,
-                    resultText: "",
+        const matchId = `match-${i + 1}-1`; // round 1 match i+1
+        const match = {
+            id: matchId,
+            name: `Match ${i + 1}`,
+            nextMatchId: null,
+            tournamentRoundText: "1",
+            startTime: new Date().toISOString(),
+            state: "SCHEDULED",
+            participants: [
+                topSeed ? {
+                    id: topSeed.id,
+                    name: topSeed.name,
+                    contingent: topSeed.contingent,
                     isWinner: false,
-                })),
+                    resultText: ""
+                } : null,
+                bottomSeed ? {
+                    id: bottomSeed.id,
+                    name: bottomSeed.name,
+                    contingent: bottomSeed.contingent,
+                    isWinner: false,
+                    resultText: ""
+                } : null
+            ].filter(Boolean)
+        };
+
+        firstRoundMatches.push(match);
+        matchMap[matchId] = match;
+    }
+    matches.push(...firstRoundMatches);
+
+    // Create subsequent rounds
+    let currentRoundMatches = firstRoundMatches;
+    for (let round = 2; round <= rounds; round++) {
+        const nextRoundMatches = [];
+        const matchesInRound = currentRoundMatches.length / 2;
+
+        for (let i = 0; i < matchesInRound; i++) {
+            const matchId = `match-${i + 1}-${round}`;
+            const nextMatch = {
+                id: matchId,
+                name: `Match ${i + 1}`,
+                nextMatchId: null,
+                tournamentRoundText: round.toString(),
+                startTime: new Date().toISOString(),
+                state: "SCHEDULED",
+                participants: [] // Will be populated by winners
             };
 
-            matchMap[matchId] = match;
-            matches.push(match);
-            currentRoundMatchIds.push(matchId);
+            // Link previous matches
+            const matchA = currentRoundMatches[i * 2];
+            const matchB = currentRoundMatches[i * 2 + 1];
+            matchA.nextMatchId = matchId;
+            if (matchB) matchB.nextMatchId = matchId;
 
-            // Add placeholder for next round
-            nextRoundTeams.push({
-                id: `winner-of-${matchId}`,
-                name: `Winner of ${match.name}`,
-            });
+            nextRoundMatches.push(nextMatch);
+            matchMap[matchId] = nextMatch;
         }
 
-        // Link previous round matches to this round's match
-        if (prevRoundMatchIds.length > 0) {
-            for (let i = 0; i < prevRoundMatchIds.length; i += 2) {
-                const nextMatchId = currentRoundMatchIds[Math.floor(i / 2)];
-                matchMap[prevRoundMatchIds[i]].nextMatchId = nextMatchId;
-                if (matchMap[prevRoundMatchIds[i + 1]]) {
-                    matchMap[prevRoundMatchIds[i + 1]].nextMatchId = nextMatchId;
-                }
-            }
-        }
-
-        prevRoundMatchIds = currentRoundMatchIds;
-        currentRoundTeams = nextRoundTeams;
-        round++;
+        matches.push(...nextRoundMatches);
+        currentRoundMatches = nextRoundMatches;
     }
 
     return matches;
-}
+};
+
 

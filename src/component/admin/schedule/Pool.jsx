@@ -34,6 +34,7 @@ export default function PoolSchedule() {
     const [athleteData, setAthleteData] = React.useState([]);
     /** @type {React.MutableRefObject<import("@/component/ui/DataTable").DataTableRef | null>} */
     const tableRef = React.useRef(null);
+    const [isFiltered, setIsFiltered] = React.useState(false);
 
     const handleEditData = async (/** @type {string} */ id) => {
         setLoading((prev) => ({ ...prev, [0]: true }));
@@ -215,6 +216,7 @@ export default function PoolSchedule() {
         setDisabledExtrasBtn((prev) => ({ ...prev, 2: true, 3: true }));
         settCheckedKeys([]);
         // setCheckedRows([]);
+        setIsFiltered(payloads.length > 0);
     }
 
     const getFilterData = (/** @type {{[s : string] : any[]}} */ value) => setFilterData(value);
@@ -742,7 +744,7 @@ export default function PoolSchedule() {
                 modalOpen={modalFilterOpen}
                 onClose={() => setModalFilterOpen(false)}
                 formChildrenClassName="lg:grid-cols-3"
-                modalClassName="lg:!w-3xl"
+                // modalClassName="lg:!w-3xl"
                 options={{ class: { show: false }, category: { excludeID: [import.meta.env.VITE_KATEGORI_TANDING_ID, import.meta.env.VITE_KATEGORI_TANDING_CHAMPIONSHIP] } }}
             />
             {/* Modal Filters */}
@@ -779,6 +781,7 @@ export default function PoolSchedule() {
                 ]}
                 useCheckbox={showTableCheckbox}
                 onCheckboxChange={handleCheckboxChange}
+                isFiltered={isFiltered}
             />
         </>
     )

@@ -31,6 +31,7 @@ export default function Athlete() {
     const [maxTeamMembers, setMaxTeamMembers] = React.useState(0);
     const [memberOptions, setMemberOptions] = React.useState([]);
     const [selectedMembers, setSelectedMembers] = React.useState([]);
+    const [isFiltered, setIsFiltered] = React.useState(false);
 
     const handleEditButton = async (/** @type {string} */ id) => {
         setModalOpen(true);
@@ -381,6 +382,7 @@ export default function Athlete() {
 
         tableRef.current.filter(payloads);
         setModalFilterOpen(false);
+        setIsFiltered(payloads.length > 0);
     }
 
     return (
@@ -737,6 +739,7 @@ export default function Athlete() {
                 ref={tableRef}
                 apiPath="/event/peserta/list"
                 showNumbering
+                isFiltered={isFiltered}
                 extra={[
                     {
                         type: "custom", label: "Export", extraType: "dropdown", dropdownItems: [

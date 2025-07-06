@@ -24,6 +24,7 @@ export default function LottingPool() {
     const [btnGenerateDisabled, setBtnGenerateDisabled] = React.useState(true);
     const [modalGenerateOpen, setModalGenerateOpen] = React.useState(false);
     const [arenaCount, setArenaCount] = React.useState(0);
+    const [isFiltered, setIsFiltered] = React.useState(false);
 
     /**
         const createParticipant = (isWinner = false, athlete = "", contingent = "") => ({
@@ -121,6 +122,7 @@ export default function LottingPool() {
         setModalFilterOpen(false);
         setSelectedAthletes([]);
         setSelectedUndian([]);
+        setIsFiltered(payloads.length > 0);
     }
 
 
@@ -526,7 +528,12 @@ export default function LottingPool() {
             </Modal>
             {/* Modal Draw */}
             {/* Modal Filters */}
-            <ModalFilters form={filterForm} onApply={handleApplyModalFilter} modalOpen={modalFilterOpen} onClose={() => setModalFilterOpen(false)} />
+            <ModalFilters
+                form={filterForm}
+                onApply={handleApplyModalFilter}
+                modalOpen={modalFilterOpen}
+                onClose={() => setModalFilterOpen(false)}
+            />
             {/* Modal Filters */}
 
             <div className="flex flex-col !space-y-4">
@@ -537,6 +544,7 @@ export default function LottingPool() {
                     filterFunction={() => setModalFilterOpen(true)}
                     drawBtnCallback={() => setModalDrawOpen(true)}
                     onCheckboxChange={handleDrawCheckboxChange}
+                    isFiltered={isFiltered}
                 />
                 <Divider orientation="left" className="" orientationMargin={0}>Draw Result</Divider>
                 <DataTable

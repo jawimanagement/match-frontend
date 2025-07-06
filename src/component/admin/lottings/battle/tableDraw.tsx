@@ -10,6 +10,7 @@ interface TableDrawProps {
     drawBtnCallback: () => void;
     onCheckboxChange: (c: React.Key[], k: any[]) => void;
     isPool?: boolean;
+    isFiltered?: boolean;
 }
 
 export default function TableDraw(props: TableDrawProps) {
@@ -148,6 +149,7 @@ export default function TableDraw(props: TableDrawProps) {
             extra={[{ type: "custom", color: "volcano", label: "Draw", disabled: btnDrawDisabled, callback: props.drawBtnCallback, icon: <CloudSyncOutlined /> }]}
             onCheckboxChange={getCheckedCells}
             fetchCallback={tableFetchCallback}
+            isFiltered={props.isFiltered ?? false}
         />
     )
 }

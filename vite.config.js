@@ -10,6 +10,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  define: {
+    global: {},
+  },
   resolve: {
     alias: {
       '@/context': path.resolve(__dirname, 'src/context'),

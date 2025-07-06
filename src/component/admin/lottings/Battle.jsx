@@ -4,13 +4,17 @@ import DataTable from "@/component/ui/DataTable";
 import { Match, SingleEliminationBracket } from "react-tournament-brackets";
 import { useApp } from "@/hooks/appStore";
 import eventActions from "@/api/action/admin/event";
-import { Button, Divider, Dropdown, Form, Modal, Radio, Space, Tabs, Tag, Tooltip } from "antd";
+import { Button, Divider, Dropdown, Empty, Form, Modal, Radio, Space, Tabs, Tag, Tooltip } from "antd";
 import { DeleteOutlined, FileSyncOutlined, MoreOutlined, PauseCircleFilled, PlayCircleFilled, QuestionCircleOutlined, SaveFilled } from "@ant-design/icons";
 import StaticTable from "@/component/ui/StaticTable";
 import lottingActions from "@/api/action/admin/lotting";
 import TableDraw from "./battle/tableDraw";
-import { generateBracketData, generateSchedule } from "@/utils/globals";
+import { generateBracketData } from "@/utils/globals";
 import ModalFilters from "@/component/ui/ModalFilters";
+import { SingleElimination } from 'tournament-pairings';
+import jawiBrackets from "@/utils/brackets";
+import BracketViewer from "./BracketViewer";
+// import BracketTry from "@/component/ui/BracketTry";
 
 export default function LottingBattle() {
     const { setNotifier } = useApp();
@@ -27,78 +31,8 @@ export default function LottingBattle() {
     const [btnGenerateDisabled, setBtnGenerateDisabled] = React.useState(true);
     const [modalGenerateOpen, setModalGenerateOpen] = React.useState(false);
     const [arenaCount, setArenaCount] = React.useState(0);
-
-    /**
-        const createParticipant = (isWinner = false, athlete = "", contingent = "") => ({
-            id: randomLetter(),
-            name: athlete && athlete !== "" ? athlete : randomLetter(),
-            resultText: isWinner ? "0" : "8", // can be score
-            isWinner,
-            status: null,
-            contingent: contingent && contingent !== "" ? contingent : randomLetter(),
-        });
-     */
-
-    /**
-        const matches = [
-            {
-                id: 1,
-                name: "Round 1",
-                nextMatchId: 5,
-                // tournamentRoundText: "1",
-                state: "DONE",
-                participants: [createParticipant(true)],
-            },
-            {
-                id: 2,
-                name: "Round 1",
-                nextMatchId: 5,
-                tournamentRoundText: "1",
-                state: "DONE",
-                participants: [createParticipant(true), createParticipant(false)],
-            },
-            {
-                id: 11,
-                name: "Round 1",
-                nextMatchId: 6,
-                tournamentRoundText: "2",
-                state: "DONE",
-                participants: [createParticipant(true, "Asu", "Kirek"), createParticipant(false)],
-            },
-            {
-                id: 22,
-                name: "Round 1",
-                nextMatchId: 6,
-                tournamentRoundText: "3",
-                state: "DONE",
-                participants: [createParticipant(false), createParticipant(true)],
-            },
-            {
-                id: 5,
-                name: "Round 1",
-                nextMatchId: 9,
-                tournamentRoundText: "4",
-                state: "DONE",
-                participants: [createParticipant(true), createParticipant(false, "Pemenang", "Partai 1")],
-            },
-            {
-                id: 6,
-                name: "Round 1",
-                nextMatchId: 9,
-                tournamentRoundText: "5",
-                state: "DONE",
-                participants: [createParticipant(true, "Pemenang", "Partai 2"), createParticipant(false, "Pemenang", "Partai 3")],
-            },
-            {
-                id: 9,
-                name: "Final",
-                nextMatchId: null,
-                tournamentRoundText: "6",
-                state: "DONE",
-                participants: [createParticipant(true, "Pemenang", "Partai 4"), createParticipant(false, "Pemenang", "Partai 5")],
-            }
-        ];
-     */
+    const [bracketSource, setBracketSource] = React.useState([]);
+    const [isFiltered, setIsFiltered] = React.useState(false);
 
     const handleApplyModalFilter = (/** @type {{ [s: string]: any; }} */ data) => {
         data["status"] = data["status"] === true ? "1" : "0";
@@ -124,6 +58,7 @@ export default function LottingBattle() {
         setModalFilterOpen(false);
         setSelectedAthletes([]);
         setSelectedUndian([]);
+        setIsFiltered(payloads.length > 0);
     }
 
 
@@ -152,19 +87,16 @@ export default function LottingBattle() {
     ];
 
     const shuffle = () => {
-        const shuffled = [...selectedAthletes];
-        for (let i = shuffled.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        const d = [];
+        const a = SingleElimination(selectedAthletes.map(item => item.id), 1, false);
+        for (let i = 0; i < a.length; i++) {
+            if (a[i]?.player1) d.push(a[i].player1);
+            if (a[i]?.player2) d.push(a[i].player2);
         }
-
-        shuffled.map((item, idx) => ({
-            ...item,
-            no: idx + 1,
-        }));
-
-        setSelectedAthletes(shuffled);
-
+        const order = d.map(id => selectedAthletes.find(item => item.id === id))
+            .filter(Boolean);
+        setBracketSource(a);
+        setSelectedAthletes(order);
     }
 
     const handleStartTimer = () => {
@@ -183,7 +115,7 @@ export default function LottingBattle() {
         if (shuffleBtn?.[1] === false && !counterTimeoutRef.current) {
             counterTimeoutRef.current = setInterval(() => {
                 shuffle();
-            }, 150);
+            }, 200);
         }
 
         // Optional cleanup if `shuffleBtn` changes again
@@ -198,19 +130,32 @@ export default function LottingBattle() {
     const handleCloseModalDraw = () => {
         setModalDrawOpen(false);
         setShuffleBtn({ 1: true, 2: true, 0: false });
+        setBracketSource([]);
     }
 
     const [bracketData, setBracketData] = React.useState([]);
 
     React.useEffect(() => {
-        if (selectedAthletes.length > 0) {
-            const data = generateBracketData(selectedAthletes);
-            console.log({ data });
-            setBracketData(data);
+        if (bracketSource.length > 0) {
+            // const data = jawiBrackets.convert(selectedAthletes);
+            // console.log({ selectedAthletes });
+            // const data = jawiBrackets.generator(bracketSource, selectedAthletes);
+            // const grouped = Object.keys(bracketSource.reduce((acc, item) => {
+            //     const key = item.round;
+            //     if (!acc[key]) {
+            //         acc[key] = [];
+            //     }
+            //     acc[key].push(item);
+            //     return acc;
+            // }, {}));
+
+            // const build = jawiBrackets.create(selectedAthletes, grouped.length);
+            // console.log({ build });
+            // setBracketData(data);
         } else {
             setBracketData([]);
         }
-    }, [selectedAthletes]);
+    }, [bracketSource]);
 
     const handleSaveDrawBtn = async () => {
         const details = filterForm.getFieldsValue();
@@ -227,11 +172,32 @@ export default function LottingBattle() {
         } = details;
 
         if (typeof eventId === "undefined" || typeof kategoriId === "undefined" || typeof genderId === "undefined" || typeof golonganId === "undefined") {
-            setNotifier({ "type": "warning", description: "Please use filter feature first" });
-            return;
+            // setNotifier({ "type": "warning", description: "Please use filter feature first" });
+            // return;
         }
 
-        console.log({ groupID });
+        const grouped = Object.keys(bracketSource.reduce((acc, item) => {
+            const key = item.round;
+            if (!acc[key]) {
+                acc[key] = [];
+            }
+            acc[key].push(item);
+            return acc;
+        }, {}));
+
+        const generated = jawiBrackets.generator(bracketSource, selectedAthletes);
+        // const build = jawiBrackets.generateMatch(selectedAthletes);
+        // const buildRound = jawiBrackets.convert(selectedAthletes);
+        // jawiBrackets.createBracket(build, document.querySelector("#brackets"), options);
+
+        // const bracketSetup = await jawiBrackets.setupBracket(selectedAthletes.map(item => item.athletes));
+        const trasformed = await jawiBrackets.setupBracket(selectedAthletes);
+
+        setBracketData(generated);
+
+        console.log({ trasformed, selectedAthletes, generated });
+
+        // console.log({ groupID, selectedAthletes, bracketSource, generated, buildRound, build });
         return;
 
         const payloads = { detail: { eventId, kategoriId, genderId, golonganId, kelasId }, groupID };
@@ -446,7 +412,7 @@ export default function LottingBattle() {
             key: "arena",
             fixed: "right",
             align: "center",
-            width: 120,
+            width: 200,
             render: (_, data) => {
 
                 const options = [
@@ -465,7 +431,7 @@ export default function LottingBattle() {
                         buttonStyle="solid"
                         defaultValue={"random"}
                         options={options}
-                        className="!flex !flex-col !space-y-1"
+                        className="!grid !grid-cols-1 md:!grid-cols-2 !gap-2"
                         onChange={(e) => setSelectedArena((prev) => ({ ...prev, [data.id]: e.target.value }))}
                     />
                 )
@@ -548,12 +514,12 @@ export default function LottingBattle() {
                         children: (
 
                             <>
-                                {bracketData.length < 1 ? <div className="text-center text-gray-500">Please draw athletes first</div> : (
+                                {bracketData.length < 1 ? <Empty description="No Athletes drawed" /> : (
 
-                                    <div className="!my-6 flex !w-full overflow-x-auto overflow-y-auto !h-[500px]">
+                                    <div className="!my-6 flex !w-full overflow-x-auto !overflow-y-auto !h-[400px]">
                                         <SingleEliminationBracket
                                             matches={bracketData}
-                                            matchComponent={CustomMatch}
+                                            matchComponent={Match}
                                             options={{
                                                 style: {
                                                     width: 400,
@@ -563,6 +529,9 @@ export default function LottingBattle() {
                                                 },
                                             }}
                                         />
+                                        {/* <BracketTry data={bracketData} /> */}
+                                        {/* <BracketView data={selectedAthletes} /> */}
+                                        {/* <BracketViewer size={selectedAthletes.length} participants={selectedAthletes.map(item => item.athletes)} /> */}
                                     </div>
                                 )}
                             </>
@@ -575,7 +544,19 @@ export default function LottingBattle() {
             </Modal>
             {/* Modal Draw */}
             {/* Modal Filters */}
-            <ModalFilters form={filterForm} onApply={handleApplyModalFilter} modalOpen={modalFilterOpen} onClose={() => setModalFilterOpen(false)} />
+            <ModalFilters
+                form={filterForm}
+                onApply={handleApplyModalFilter}
+                modalOpen={modalFilterOpen}
+                onClose={() => setModalFilterOpen(false)}
+                options={{
+                    event: { isMultiple: false },
+                    category: { isMultiple: false },
+                    gender: { isMultiple: false },
+                    group: { isMultiple: false },
+                    class: { isMultiple: false },
+                }}
+            />
             {/* Modal Filters */}
 
             <div className="flex flex-col !space-y-4">
@@ -585,6 +566,7 @@ export default function LottingBattle() {
                     filterFunction={() => setModalFilterOpen(true)}
                     drawBtnCallback={() => setModalDrawOpen(true)}
                     onCheckboxChange={handleDrawCheckboxChange}
+                    isFiltered={isFiltered}
                 />
                 <Divider orientation="left" className="" orientationMargin={0}>Draw Result</Divider>
                 <DataTable

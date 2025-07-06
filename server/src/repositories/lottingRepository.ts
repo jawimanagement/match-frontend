@@ -138,7 +138,7 @@ const pool = {
 
         const list = await baseQuery;
 
-        return { list, total, query: baseQuery.toQuery() };
+        return { list, total };
     },
     async remove(undian_id: string) {
         try {
@@ -241,7 +241,7 @@ const battle = {
             }
         }
 
-        return { list, total, query: baseQuery.toQuery() };
+        return { list, total };
     },
     async save(req: Request, params: SaveDrawParams) {
         try {
@@ -364,7 +364,7 @@ const battle = {
 
         const list = await baseQuery;
 
-        return { list, total, query: baseQuery.toQuery() };
+        return { list, total };
     },
     async remove(undian_id: string) {
         try {

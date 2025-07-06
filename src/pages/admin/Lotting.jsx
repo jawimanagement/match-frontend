@@ -1,4 +1,5 @@
 import LottingBattle from "@/component/admin/lottings/Battle";
+// import BracketViewer from "@/component/admin/lottings/BracketViewer";    
 import LottingPool from "@/component/admin/lottings/Pool";
 import AdminContainer from "@/component/extends/AdminContainer";
 import { useApp } from "@/hooks/appStore";
@@ -14,11 +15,13 @@ export default function Lotting() {
     const tabList = [
         { label: "Battle", key: "battle" },
         { label: "Pool", key: "pool" },
+        // { label: "Bracket", key: "bracket" },
     ];
 
     const tabContents = {
         "battle": <LottingBattle />,
         "pool": <LottingPool />,
+        // "bracket": <BracketViewer />,
     };
 
 

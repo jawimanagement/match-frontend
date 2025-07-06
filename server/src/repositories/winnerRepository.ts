@@ -90,7 +90,7 @@ const winnerRepository = {
             }
         }
 
-        return { list, total, query: baseQuery.toQuery() };
+        return { list, total };
     },
 
     async listMedals(params: DataTableRequest) {
@@ -110,6 +110,8 @@ const winnerRepository = {
                                 const c = Array.from(medalRules[i].categories);
                                 categoryQuery += ` AND ed.kategori_id IN ('${c.join("', '")}')`;
                             }
+                            // let whereQuery = "";
+                            // if (Array.isArray())
                             queryString += ` AND (SELECT COUNT(DISTINCT(ep.id)) FROM event_peserta ep INNER JOIN event_detail ed ON ed.id = ep.event_detail_id WHERE ep.event_id = '${medalRules[i].event_id}' AND ep.kontingen_id = event_kontingen.id ${categoryQuery} LIMIT 1) > ${medalRules[i].input}`
                         }
                         break;
@@ -157,7 +159,12 @@ const winnerRepository = {
 
         if (Array.isArray(params.filter) && params.filter.filter(item => item.column === "event_kontingen.event_id").length > 0) {
             const event_id = params.filter.filter(item => item.column === "event_kontingen.event_id")[0].value;
-            const rulesQuery = jawiDB("medal_rules").where({ event_id });
+            const rulesQuery = jawiDB("medal_rules")
+            if (Array.isArray(event_id) && event_id.length > 0) {
+                rulesQuery.whereIn("event_id", event_id);
+            } else {
+                rulesQuery.where({ event_id });
+            }
 
             const medalRules = await rulesQuery;
 

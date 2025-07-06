@@ -5,7 +5,7 @@ import golonganActions from "@/api/action/admin/golongan";
 import kategoriActions from "@/api/action/admin/kategori";
 import kelasActions from "@/api/action/admin/kelas";
 import { useApp } from "@/hooks/appStore";
-import { Button, Form, FormInstance, Modal, Select, Skeleton, Switch } from "antd";
+import { Button, Drawer, Form, FormInstance, Modal, Select, Skeleton, Switch } from "antd";
 import clsx from "clsx"
 
 interface OptionsType {
@@ -201,20 +201,21 @@ export default function ModalFilters({
     const onReset = () => params.form.resetFields();
 
     return (
-        <Modal
+        <Drawer
             open={params.modalOpen}
             title="More filters"
-            onCancel={params.onClose}
-            footer={[
-                <Button key={"reset"} onClick={onReset} variant="outlined" color="default">
+            onClose={params.onClose}
+            extra={[
+                <Button className="mx-2" key={"reset"} onClick={onReset} variant="outlined" color="default">
                     Reset
                 </Button>,
-                <Button key={"apply"} onClick={handleApply} variant="solid" color="primary">
+                <Button className="mx-2" key={"apply"} onClick={handleApply} variant="solid" color="primary">
                     Apply
                 </Button>,
             ]}
-            centered
+            // centered
             className={clsx("", modalClassName)}
+            size="large"
         >
             <Form
                 name="filterForm"
@@ -222,12 +223,13 @@ export default function ModalFilters({
                 labelCol={{ span: 24 }}
                 autoComplete="off"
                 labelAlign="left"
+                layout="vertical"
                 labelWrap
                 className={clsx("", formClassName)}
                 onFinish={handleSubmit}
                 initialValues={{ "status": true }}
             >
-                <div className={clsx("w-full grid grid-cols-1 md:grid-cols-2 gap-x-4 my-4 !gap-y-0", formChildrenClassName)}>
+                <div className={clsx("w-full grid grid-cols-1 md:grid-cols-2 gap-x-4 !gap-y-0", formChildrenClassName)}>
                     {(opt.event?.show && opt.event?.show === true) && (
                         <Form.Item
                             name={"event_id"}
@@ -373,10 +375,10 @@ export default function ModalFilters({
                     {showStatus && (
                         <Form.Item
                             name={"status"}
-                            label="Status"
+                            label="Paid"
                             className="py-0 !mb-2"
                         >
-                            <Switch unCheckedChildren={"Unpaid"} checkedChildren={"Paid"} />
+                            <Switch unCheckedChildren={"No"} checkedChildren={"Yes"} />
                         </Form.Item>
                     )}
 
@@ -384,6 +386,6 @@ export default function ModalFilters({
 
                 </div>
             </Form>
-        </Modal>
+        </Drawer>
     )
 }

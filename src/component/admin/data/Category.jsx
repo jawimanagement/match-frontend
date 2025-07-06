@@ -21,6 +21,7 @@ export default function Category() {
     const [loading, setLoading] = React.useState({});
     const [editPropertiesForm] = Form.useForm();
     const [filterForm] = Form.useForm();
+    const [isFiltered, setIsFiltered] = React.useState(false);
 
     const handleEditData = (/** @type {string} */ id) => {
         console.log({ id });
@@ -200,6 +201,7 @@ export default function Category() {
         tableRef.current.resetCheckbox();
         setDisabledExtrasBtn((prev) => ({ ...prev, 2: true, 3: true }));
         settCheckedKeys([]);
+        setIsFiltered(payloads.length > 0);
     }
 
     return (
@@ -263,7 +265,7 @@ export default function Category() {
                 modalOpen={modalFilterOpen}
                 onClose={() => setModalFilterOpen(false)}
                 formChildrenClassName="lg:grid-cols-3"
-                modalClassName="lg:!w-3xl"
+            // modalClassName="lg:!w-3xl"
             />
             {/* Modal Filter */}
             <DataTable
@@ -293,6 +295,7 @@ export default function Category() {
                 useCheckbox={showTableCheckbox}
                 ref={tableRef}
                 filterFunction={() => setModalFilterOpen(true)}
+                isFiltered={isFiltered}
             />
         </>
     )

@@ -166,7 +166,7 @@ const batlle = {
             }
         }
 
-        return { list, total, query: baseQuery.toQuery() };
+        return { list, total };
     },
     async save(params: SaveScheduleParams, req: Request) {
         // const { partai, arena, cualification, date, pool, sesi, kategoriId: kategori_id, eventId: event_id, golonganId: golongan_id, genderId: gender_id, kelasId: kelas_id } = params;
@@ -493,7 +493,7 @@ const pool = {
             }
         }
 
-        return { list, total, query: baseQuery.toQuery() };
+        return { list, total };
     },
     async save(params: SaveScheduleParams, req: Request) {
         // const { partai, arena, cualification, date, pool, sesi, kategoriId: kategori_id, eventId: event_id, golonganId: golongan_id, genderId: gender_id, kelasId: kelas_id } = params;
@@ -696,7 +696,7 @@ const all = {
             }
         }
 
-        return { list, total, query: baseQuery.toQuery() };
+        return { list, total };
     },
     async info(id: string) {
         try {

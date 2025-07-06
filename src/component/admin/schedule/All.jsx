@@ -21,6 +21,7 @@ export default function AllSchedule() {
     const [loading, setLoading] = React.useState({});
     /** @type {React.MutableRefObject<import("@/component/ui/DataTable").DataTableRef | null>} */
     const tableRef = React.useRef(null);
+    const [isFiltered, setIsFiltered] = React.useState(false);
 
     const columns = [
         {
@@ -138,6 +139,7 @@ export default function AllSchedule() {
         setDisabledExtrasBtn((prev) => ({ ...prev, 2: true, 3: true }));
         settCheckedKeys([]);
         // setCheckedRows([]);
+        setIsFiltered(payloads.length > 0);
     }
 
     const handleClickReorder = () => {
@@ -377,7 +379,7 @@ export default function AllSchedule() {
                 modalOpen={modalFilterOpen}
                 onClose={() => setModalFilterOpen(false)}
                 formChildrenClassName="lg:grid-cols-3"
-                modalClassName="lg:!w-3xl"
+            // modalClassName="lg:!w-3xl"
             />
             {/* Modal Filters */}
             <DataTable
@@ -413,6 +415,7 @@ export default function AllSchedule() {
                 ]}
                 useCheckbox={showTableCheckbox}
                 onCheckboxChange={handleCheckboxChange}
+                isFiltered={isFiltered}
             />
         </>
     )

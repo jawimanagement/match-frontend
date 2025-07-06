@@ -36,6 +36,7 @@ export default function BattleSchedule() {
     const [athleteData, setAthleteData] = React.useState([]);
     /** @type {React.MutableRefObject<import("@/component/ui/DataTable").DataTableRef | null>} */
     const tableRef = React.useRef(null);
+    const [isFiltered, setIsFiltered] = React.useState(false);
 
     const handleEditData = async (/** @type {string} */ id) => {
         setLoading((prev) => ({ ...prev, [0]: true }));
@@ -242,6 +243,7 @@ export default function BattleSchedule() {
         setDisabledExtrasBtn((prev) => ({ ...prev, 2: true, 3: true }));
         settCheckedKeys([]);
         setCheckedRows([]);
+        setIsFiltered(payloads.length > 0);
     }
 
     const getFilterData = (/** @type {{[s : string] : any[]}} */ value) => setFilterData(value);
@@ -911,7 +913,7 @@ export default function BattleSchedule() {
                 modalOpen={modalFilterOpen}
                 onClose={() => setModalFilterOpen(false)}
                 formChildrenClassName="lg:grid-cols-3"
-                modalClassName="lg:!w-3xl"
+            // modalClassName="lg:!w-3xl"
             />
             {/* Modal Filters */}
             <DataTable
@@ -947,6 +949,7 @@ export default function BattleSchedule() {
                 ]}
                 useCheckbox={showTableCheckbox}
                 onCheckboxChange={handleCheckboxChange}
+                isFiltered={isFiltered}
             />
         </>
     )

@@ -79,7 +79,7 @@ const eventsRepository = {
 
         const list = await baseQuery;
 
-        return { list, total, query: baseQuery.toQuery() };
+        return { list, total };
     },
 
     async info(id: string) {

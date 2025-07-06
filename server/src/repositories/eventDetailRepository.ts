@@ -60,7 +60,7 @@ const eventDetailRepository = {
 
         const list = await baseQuery;
 
-        return { list, total, query: baseQuery.toQuery() };
+        return { list, total };
 
     },
 

@@ -10,6 +10,7 @@ export default function MVP() {
     const [filterData, setFilterData] = React.useState({});
     const [modalFilterOpen, setModalFilterOpen] = React.useState(false);
     const [filterForm] = Form.useForm();
+    const [isFiltered, setIsFiltered] = React.useState(false);
 
     const getFilterData = (value: { [s: string]: any[]; }) => setFilterData(value);
 
@@ -28,6 +29,7 @@ export default function MVP() {
         tableRef.current.filter(payloads);
         setModalFilterOpen(false);
         tableRef.current.resetCheckbox();
+        setIsFiltered(payloads.length > 0);
     }
 
     const columns = [
@@ -129,6 +131,7 @@ export default function MVP() {
                         ref={tableRef}
                         filterFunction={() => setModalFilterOpen(true)}
                         showNumbering
+                        isFiltered={isFiltered}
                     />
                 </Card>
             </AdminContainer>
