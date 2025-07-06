@@ -23,5 +23,5 @@ app.use((req, res) => {
 
 // Start server
 app.listen(ENV.PORT, () => {
-    console.log(`Server running on ${ENV.BASE_URL}:${ENV.PORT}`);
+    console.log(`${ENV.MODE} server running on ${ENV.BASE_URL}:${ENV.PORT}`);
 });

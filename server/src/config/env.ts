@@ -1,6 +1,10 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
+dotenv.config({
+    path: ".env",
+});
+
 const envFile = `.env.${process.env.NODE_ENV || 'development'}`;
 
 dotenv.config({
@@ -8,6 +12,7 @@ dotenv.config({
 }); //
 
 export const ENV = {
+    MODE: process.env.NODE_ENV,
     PORT: process.env.PORT || '3000',
     BASE_URL: process.env.BASE_URL || 'http://localhost',
     JWT_SECRET: process.env.JWT_SECRET,

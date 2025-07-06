@@ -170,7 +170,7 @@ const winnerRepository = {
 
             buildQuery = applyMedalRulesFilter(medalRules);
 
-            console.log({ buildQuery });
+            // console.log({ buildQuery });
         }
 
         const baseQuery = jawiDB("event_kontingen")
