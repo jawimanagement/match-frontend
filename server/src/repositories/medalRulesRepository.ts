@@ -1,6 +1,6 @@
 import { Request } from "express";
 import middleware from "../config/middleware";
-import jawiDB from "../services/knexJawiDB";
+import mainDB from "../services/knexMainDB";
 import logger from "../services/logger";
 import { randomUUID } from "crypto";
 
@@ -21,8 +21,8 @@ const medalRulesRepository = {
         try {
             const user = await middleware.getInfoByToken(req);
             const { eventId: event_id } = params;
-            const existingRules = await jawiDB("medal_rules").where({ event_id });
-            await jawiDB.transaction(async (trx) => {
+            const existingRules = await mainDB("medal_rules").where({ event_id });
+            await mainDB.transaction(async (trx) => {
                 // delete all rules first
                 for (let i = 0; i < existingRules.length; i++) {
                     await trx("medal_rules").where({ id: existingRules[i].id }).delete();
@@ -52,7 +52,7 @@ const medalRulesRepository = {
     },
 
     async info(id: string) {
-        const data = await jawiDB("medal_rules").select("id", "name", "categories", "output", "input").where({ event_id: id }).orderBy("inc", "asc");
+        const data = await mainDB("medal_rules").select("id", "name", "categories", "output", "input").where({ event_id: id }).orderBy("inc", "asc");
         return data;
     }
 }

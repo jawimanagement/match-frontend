@@ -1,12 +1,12 @@
 import { Request } from "express";
-import jawiDB from "../services/knexJawiDB";
+import mainDB from "../services/knexMainDB";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import middleware from "../config/middleware";
 import logger from "../services/logger";
 
 const eventDetailRepository = {
     async list(params: DataTableRequest) {
-        const baseQuery = jawiDB("event_detail")
+        const baseQuery = mainDB("event_detail")
             .innerJoin("kategori", "kategori.id", "event_detail.kategori_id")
             .innerJoin("gender", "gender.id", "event_detail.gender_id")
             .innerJoin("golongan", "golongan.id", "event_detail.golongan_id")
@@ -16,7 +16,7 @@ const eventDetailRepository = {
                 "golongan.name as golongan",
                 "gender.alias as gender",
                 "kelas_tdg.name as kelas",
-                jawiDB.raw(`(SELECT COUNT(ep.id) FROM event_peserta ep WHERE ep.event_detail_id = event_detail.id LIMIT 1) as athlete_count`),
+                mainDB.raw(`(SELECT COUNT(ep.id) FROM event_peserta ep WHERE ep.event_detail_id = event_detail.id LIMIT 1) as athlete_count`),
                 "event_detail.min",
                 "event_detail.sec",
                 "event_detail.id",
@@ -36,7 +36,7 @@ const eventDetailRepository = {
 
         if (sortColumn !== "" && sortDir !== "") baseQuery.orderBy(sortColumn, sortDir);
 
-        const countQuery = jawiDB("event_detail")
+        const countQuery = mainDB("event_detail")
             .innerJoin("kategori", "kategori.id", "event_detail.kategori_id")
             .innerJoin("gender", "gender.id", "event_detail.gender_id")
             .innerJoin("golongan", "golongan.id", "event_detail.golongan_id")
@@ -76,7 +76,7 @@ const eventDetailRepository = {
 
             if (Object.keys(data).length < 1) throw new Error("No Properties selected");
 
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 for (let i = 0; i < params.id.length; i++) {
                     // check event detail before update
                     const eventDetailData = await trx("event_detail").where({ id: params.id[i] }).first();
@@ -94,7 +94,7 @@ const eventDetailRepository = {
     },
 
     async all() {
-        const data: { id: string, kategori: string, golongan: string, gender: string, kelas: string | null }[] = await jawiDB("event_detail")
+        const data: { id: string, kategori: string, golongan: string, gender: string, kelas: string | null }[] = await mainDB("event_detail")
             .innerJoin("kategori", "kategori.id", "event_detail.kategori_id")
             .innerJoin("gender", "gender.id", "event_detail.gender_id")
             .innerJoin("golongan", "golongan.id", "event_detail.golongan_id")

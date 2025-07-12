@@ -2,7 +2,7 @@ import React, { Component } from 'react';
 import Chart from 'react-apexcharts';
 import ApexCharts from 'apexcharts';
 
-interface JawiChartProps {
+interface CustomChartProps {
     options: ApexCharts.ApexOptions;
     series: ApexAxisChartSeries | ApexNonAxisChartSeries;
     type: "area" | "line" | "radialBar" | "bar" | "pie" | "donut" | "scatter" | "bubble" | "heatmap" | "candlestick" | "boxPlot" | "radar" | "polarArea" | "rangeBar" | "rangeArea" | "treemap" | undefined;
@@ -11,13 +11,13 @@ interface JawiChartProps {
     width?: number;
 }
 
-interface JawiChartState {
+interface CustomChartState {
     key: number; // to force re-render
     width: string;
 }
 
-class JawiChart extends Component<JawiChartProps, JawiChartState> {
-    constructor(props: JawiChartProps) {
+class CustomChart extends Component<CustomChartProps, CustomChartState> {
+    constructor(props: CustomChartProps) {
         super(props);
         this.state = {
             key: 0,
@@ -26,7 +26,7 @@ class JawiChart extends Component<JawiChartProps, JawiChartState> {
 
     }
 
-    componentDidUpdate(prevProps: JawiChartProps) {
+    componentDidUpdate(prevProps: CustomChartProps) {
         if (prevProps.sidebarCollapsed !== this.props.sidebarCollapsed) {
             // Sidebar collapsed state changed, force a re-render by changing key
             setTimeout(() => {
@@ -54,4 +54,4 @@ class JawiChart extends Component<JawiChartProps, JawiChartState> {
     }
 }
 
-export default JawiChart;
+export default CustomChart;

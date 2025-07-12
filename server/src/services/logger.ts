@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import jawiDB from "./knexJawiDB";
+import jawiDB from "./knexMainDB";
 
 const save = async (table_target: string, value: { [s: string]: any }, primary_key: string, query: "update" | "delete" | "insert") => {
     const table = "log_table";

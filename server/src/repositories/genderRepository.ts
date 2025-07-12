@@ -1,8 +1,8 @@
-import jawiDB from "../services/knexJawiDB"
+import mainDB from "../services/knexMainDB"
 
 const genderRepository = {
     async all() {
-        const data = await jawiDB("gender")
+        const data = await mainDB("gender")
             .select("id", "alias as name")
             .orderBy("alias", "asc");
 

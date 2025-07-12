@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import { randomUUID } from 'crypto';
-import jawiDB from '../../services/knexJawiDB';
+import mainDB from '../../services/knexMainDB';
 
 export interface UserInput {
     email: string;
@@ -27,7 +27,7 @@ async function beforeInsert(data: UserInput): Promise<UserInput> {
 export async function insertUser(input: UserInput): Promise<User> {
     const data = await beforeInsert(input);
 
-    const [user] = await jawiDB('users')
+    const [user] = await mainDB('users')
         .insert({ ...data, id: randomUUID() })
         .returning(['id', 'email', 'name', 'created_at', 'updated_at']);
 
@@ -47,7 +47,7 @@ async function beforeUpdate(data: Partial<UserInput>): Promise<Partial<UserInput
 export async function updateUser(id: string, data: Partial<UserInput>): Promise<User | null> {
     const updateData = await beforeUpdate(data);
 
-    const [user] = await jawiDB('users')
+    const [user] = await mainDB('users')
         .where({ id })
         .update(updateData)
         .returning(['id', 'email', 'name', 'created_at', 'updated_at']);

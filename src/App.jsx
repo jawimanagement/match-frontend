@@ -1,10 +1,10 @@
 import { createBrowserRouter, createRoutesFromElements, Navigate, redirect, Route, RouterProvider } from "react-router-dom"
-import { adminRoutes, authRoutes, noAuthRoutes } from "./routes/allRoutes";
 import { AuthMiddleware } from "./routes/middleware";
 import NotFound from "./pages/not-found";
 import { useAuth } from "./hooks/authStore";
 import { useApp } from "./hooks/appStore";
 import ErrorPage from "./component/ErrorPage";
+import { adminRoutes, authRoutes, noAuthRoutes } from "./routes/allRoutes";
 
 function App() {
   const user = useAuth((state) => state.user);

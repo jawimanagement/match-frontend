@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt"
-import jawiDB from "../services/knexJawiDB";
+import jawiDB from "../services/knexMainDB";
 
 export interface AuthProps {
     username: string;

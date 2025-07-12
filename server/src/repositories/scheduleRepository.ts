@@ -1,6 +1,6 @@
 import { Request } from "express";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
-import jawiDB from "../services/knexJawiDB";
+import mainDB from "../services/knexMainDB";
 import customFunctions from "../utils/customFunctions";
 import logger from "../services/logger";
 import { randomUUID } from "crypto";
@@ -65,7 +65,7 @@ export interface EditPropertiesParams {
 
 const batlle = {
     async list(params: DataTableRequest) {
-        const baseQuery = jawiDB("jadwal")
+        const baseQuery = mainDB("jadwal")
             .innerJoin("kategori", "jadwal.kategori_id", "kategori.id")
             .innerJoin("golongan", "jadwal.golongan_id", "golongan.id")
             .innerJoin("gender", "gender.id", "jadwal.gender_id")
@@ -111,7 +111,7 @@ const batlle = {
         // ✅ Apply pagination
         baseQuery.limit(params.limit).offset(params.offset);
 
-        const countQuery = jawiDB("jadwal")
+        const countQuery = mainDB("jadwal")
             .innerJoin("kategori", "jadwal.kategori_id", "kategori.id")
             .innerJoin("golongan", "jadwal.golongan_id", "golongan.id")
             .innerJoin("gender", "gender.id", "jadwal.gender_id")
@@ -140,7 +140,7 @@ const batlle = {
                 if (corners[idx] !== null) {
                     const item = corners[idx];
 
-                    const pesertaData: { name: string, kontingen: string }[] = await jawiDB("event_peserta")
+                    const pesertaData: { name: string, kontingen: string }[] = await mainDB("event_peserta")
                         .innerJoin("peserta", "peserta.id", "event_peserta.peserta_id")
                         .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
                         .select("peserta.name", "event_kontingen.name as kontingen")
@@ -198,12 +198,12 @@ const batlle = {
         try {
             const user = await middleware.getInfoByToken(req);
             // check red corner 
-            const redCorner = await jawiDB("event_peserta").where({ "group_id": params.redCorner }).first();
+            const redCorner = await mainDB("event_peserta").where({ "group_id": params.redCorner }).first();
             if (redCorner?.id) {
                 data.red_corner = params.redCorner;
             } else if (!redCorner?.id) {
                 // check jadwal instead
-                const jadwalRedCorner = await jawiDB("jadwal").where({ "id": params.redCorner }).first();
+                const jadwalRedCorner = await mainDB("jadwal").where({ "id": params.redCorner }).first();
                 if (jadwalRedCorner?.id) {
                     data.red_bye = jadwalRedCorner.partai;
                 } else {
@@ -215,12 +215,12 @@ const batlle = {
             if (params.redCorner === params.blueCorner) throw new Error("Blue and Red corner cannot be same");
 
             // check blue corner
-            const blueCorner = await jawiDB("event_peserta").where({ "group_id": params.blueCorner }).first();
+            const blueCorner = await mainDB("event_peserta").where({ "group_id": params.blueCorner }).first();
             if (blueCorner?.id) {
                 data.blue_corner = params.blueCorner;
             } else if (!blueCorner?.id) {
                 // check jadwal instead
-                const jadwalBlueCorner = await jawiDB("jadwal").where({ "id": params.blueCorner }).first();
+                const jadwalBlueCorner = await mainDB("jadwal").where({ "id": params.blueCorner }).first();
                 if (jadwalBlueCorner?.id) {
                     data.blue_bye = jadwalBlueCorner.partai;
                 } else {
@@ -235,7 +235,7 @@ const batlle = {
                 }
             }
 
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 if (params?.id) {
                     // update mode
                     // check schedule availability
@@ -280,13 +280,13 @@ const batlle = {
         try {
             const user = await middleware.getInfoByToken(req);
 
-            const jadwalData = await jawiDB("jadwal").select("*").where({ id: params.id }).first();
+            const jadwalData = await mainDB("jadwal").select("*").where({ id: params.id }).first();
 
             if (!jadwalData?.id) {
                 throw new Error("Jadwal not found");
             }
 
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
 
                 const { id, kategori_id, gender_id, golongan_id, kelas_id, event_id, cualification, blue_corner, red_corner, pool, partai } = jadwalData;
 
@@ -413,7 +413,7 @@ const batlle = {
 
 const pool = {
     async list(params: DataTableRequest) {
-        const baseQuery = jawiDB("jadwal")
+        const baseQuery = mainDB("jadwal")
             .innerJoin("kategori", "jadwal.kategori_id", "kategori.id")
             .innerJoin("golongan", "jadwal.golongan_id", "golongan.id")
             .innerJoin("gender", "gender.id", "jadwal.gender_id")
@@ -459,7 +459,7 @@ const pool = {
         // ✅ Apply pagination
         baseQuery.limit(params.limit).offset(params.offset);
 
-        const countQuery = jawiDB("jadwal")
+        const countQuery = mainDB("jadwal")
             .innerJoin("kategori", "jadwal.kategori_id", "kategori.id")
             .innerJoin("golongan", "jadwal.golongan_id", "golongan.id")
             .innerJoin("gender", "gender.id", "jadwal.gender_id")
@@ -479,7 +479,7 @@ const pool = {
 
         for (let i = 0; i < list.length; i++) {
 
-            const pesertaData: { name: string, kontingen: string }[] = await jawiDB("event_peserta")
+            const pesertaData: { name: string, kontingen: string }[] = await mainDB("event_peserta")
                 .innerJoin("peserta", "peserta.id", "event_peserta.peserta_id")
                 .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
                 .select("peserta.name", "event_kontingen.name as kontingen")
@@ -525,12 +525,12 @@ const pool = {
         try {
             const user = await middleware.getInfoByToken(req);
             // check red corner 
-            const redCorner = await jawiDB("event_peserta").where({ "group_id": params.redCorner }).first();
+            const redCorner = await mainDB("event_peserta").where({ "group_id": params.redCorner }).first();
             if (redCorner?.id) {
                 data.red_corner = params.redCorner;
             } else if (!redCorner?.id) {
                 // check jadwal instead
-                const jadwalRedCorner = await jawiDB("jadwal").where({ "id": params.redCorner }).first();
+                const jadwalRedCorner = await mainDB("jadwal").where({ "id": params.redCorner }).first();
                 if (jadwalRedCorner?.id) {
                     data.red_bye = jadwalRedCorner.partai;
                 } else {
@@ -545,7 +545,7 @@ const pool = {
                 }
             }
 
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 if (params?.id) {
                     // update mode
                     // check schedule availability
@@ -590,7 +590,7 @@ const pool = {
 
 const all = {
     async list(params: DataTableRequest) {
-        const baseQuery = jawiDB("jadwal")
+        const baseQuery = mainDB("jadwal")
             .innerJoin("kategori", "jadwal.kategori_id", "kategori.id")
             .innerJoin("golongan", "jadwal.golongan_id", "golongan.id")
             .innerJoin("gender", "gender.id", "jadwal.gender_id")
@@ -637,7 +637,7 @@ const all = {
         // ✅ Apply pagination
         baseQuery.limit(params.limit).offset(params.offset);
 
-        const countQuery = jawiDB("jadwal")
+        const countQuery = mainDB("jadwal")
             .innerJoin("kategori", "jadwal.kategori_id", "kategori.id")
             .innerJoin("golongan", "jadwal.golongan_id", "golongan.id")
             .innerJoin("gender", "gender.id", "jadwal.gender_id")
@@ -667,7 +667,7 @@ const all = {
                 if (corners[idx] !== null) {
                     const item = corners[idx];
 
-                    const pesertaData: { name: string, kontingen: string }[] = await jawiDB("event_peserta")
+                    const pesertaData: { name: string, kontingen: string }[] = await mainDB("event_peserta")
                         .innerJoin("peserta", "peserta.id", "event_peserta.peserta_id")
                         .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
                         .select("peserta.name", "event_kontingen.name as kontingen")
@@ -700,7 +700,7 @@ const all = {
     },
     async info(id: string) {
         try {
-            const data: { [s: string]: any } = await jawiDB("jadwal")
+            const data: { [s: string]: any } = await mainDB("jadwal")
                 .select(
                     "jadwal.id",
                     "jadwal.partai",
@@ -714,10 +714,10 @@ const all = {
                     "jadwal.sesi",
                     "jadwal.date",
                     "jadwal.event_id",
-                    jawiDB.raw(
+                    mainDB.raw(
                         `IFNULL(jadwal.red_corner, (SELECT j.id FROM jadwal j WHERE j.kategori_id = jadwal.kategori_id AND j.gender_id = jadwal.gender_id AND j.golongan_id = jadwal.gender_id AND j.kelas_id = jadwal.kelas_id AND j.event_id = jadwal.event_id AND j.partai = jadwal.red_bye LIMIT 1)) as red_corner`,
                     ),
-                    jawiDB.raw(
+                    mainDB.raw(
                         `IFNULL(jadwal.blue_corner, (SELECT j.id FROM jadwal j WHERE j.kategori_id = jadwal.kategori_id AND j.gender_id = jadwal.gender_id AND j.golongan_id = jadwal.gender_id AND j.kelas_id = jadwal.kelas_id AND j.event_id = jadwal.event_id AND j.partai = jadwal.blue_bye LIMIT 1)) as blue_corner`,
                     ),
                 )
@@ -744,7 +744,7 @@ const all = {
 
             if (Object.keys(data).length < 1) throw new Error("No Properties selected");
 
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 for (let i = 0; i < params.id.length; i++) {
                     const id = params.id[i];
 
@@ -766,13 +766,13 @@ const all = {
         try {
             const user = await middleware.getInfoByToken(req);
             if (id.length < 1) throw new Error("No jadwal selected")
-            const firstJadwalData = await jawiDB("jadwal").select("event_id").where({ id: id[0] }).first();
-            const latestInc = await jawiDB("jadwal").select("inc")
+            const firstJadwalData = await mainDB("jadwal").select("event_id").where({ id: id[0] }).first();
+            const latestInc = await mainDB("jadwal").select("inc")
                 .where({ "event_id": firstJadwalData?.event_id })
                 .whereNotIn("id", id)
                 .orderBy("inc", "desc")
                 .first();
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 let inc: number = latestInc?.inc ? latestInc.inc as number + 1 : 1;
                 for (let i = 0; i < id.length; i++) {
                     // check the jadwal first
@@ -799,11 +799,11 @@ const all = {
     },
     async remove(id: string) {
         try {
-            const data = await jawiDB("jadwal").where({ id }).first();
+            const data = await mainDB("jadwal").where({ id }).first();
             if (!data?.id) {
                 throw new Error("Jadwal not found");
             }
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 await trx("jadwal").where({ id }).delete();
                 await logger.save("jadwal", {}, id, "delete");
             });

@@ -2,7 +2,7 @@ import knex from 'knex';
 import { ENV } from '../config/env';
 import dayjs from 'dayjs';
 
-const jawiDB = knex({
+const mainDB = knex({
   client: 'mysql2', // or 'pg' for PostgreSQL
   connection: {
     host: ENV.JAWI_DB.HOST,
@@ -16,11 +16,11 @@ const jawiDB = knex({
   }
 });
 
-jawiDB.on('query', (queryData) => {
+mainDB.on('query', (queryData) => {
   console.log(`[${ENV.JAWI_DB.NAME}] ${dayjs(Date.now()).format("YYYY MMM DD H:m:s")} [SQL]`, queryData.sql);
   if (queryData.bindings) {
     console.log(`[${ENV.JAWI_DB.NAME}] ${dayjs(Date.now()).format("YYYY MMM DD H:m:s")} [Bindings]`, queryData.bindings);
   }
 });
 
-export default jawiDB;
+export default mainDB;

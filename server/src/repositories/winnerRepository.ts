@@ -1,5 +1,5 @@
 import { ENV } from "../config/env";
-import jawiDB from "../services/knexJawiDB";
+import mainDB from "../services/knexMainDB";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 
 /**
@@ -19,7 +19,7 @@ interface MedalRulesFilterProps {
 
 const winnerRepository = {
     async list(params: DataTableRequest) {
-        const baseQuery = jawiDB("winner")
+        const baseQuery = mainDB("winner")
             .innerJoin("event_detail", "event_detail.id", "winner.event_detail_id")
             .innerJoin("event_peserta", "event_peserta.group_id", "winner.group_id")
             .innerJoin("event_kontingen", "event_kontingen.id", "winner.kontingen_id")
@@ -51,7 +51,7 @@ const winnerRepository = {
 
         if (sortColumn !== "" && sortDir !== "") baseQuery.orderBy(sortColumn, sortDir);
 
-        const countQuery = jawiDB("winner")
+        const countQuery = mainDB("winner")
             .count({ total: "*" })
             .innerJoin("event_detail", "event_detail.id", "winner.event_detail_id")
             .innerJoin("event_peserta", "event_peserta.group_id", "winner.group_id")
@@ -80,7 +80,7 @@ const winnerRepository = {
 
         // ✅ 6. Enrich athlete names (optional)
         for (let i = 0; i < list.length; i++) {
-            const pesertaData: { name: string }[] = await jawiDB("event_peserta")
+            const pesertaData: { name: string }[] = await mainDB("event_peserta")
                 .innerJoin("peserta", "peserta.id", "event_peserta.peserta_id")
                 .select("peserta.name")
                 .where({ "event_peserta.group_id": list[i]?.group_id as string });
@@ -159,7 +159,7 @@ const winnerRepository = {
 
         if (Array.isArray(params.filter) && params.filter.filter(item => item.column === "event_kontingen.event_id").length > 0) {
             const event_id = params.filter.filter(item => item.column === "event_kontingen.event_id")[0].value;
-            const rulesQuery = jawiDB("medal_rules")
+            const rulesQuery = mainDB("medal_rules")
             if (Array.isArray(event_id) && event_id.length > 0) {
                 rulesQuery.whereIn("event_id", event_id);
             } else {
@@ -173,17 +173,17 @@ const winnerRepository = {
             // console.log({ buildQuery });
         }
 
-        const baseQuery = jawiDB("event_kontingen")
+        const baseQuery = mainDB("event_kontingen")
             .innerJoin("events", "events.id", "event_kontingen.event_id")
             .select(
                 "event_kontingen.id",
                 "event_kontingen.name",
-                jawiDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level IN (3, 4) ${buildQuery.queryString} LIMIT 1) as bronze`),
-                jawiDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level = 2 ${buildQuery.queryString} LIMIT 1) as silver`),
-                jawiDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level = 1 ${buildQuery.queryString} LIMIT 1) as gold`),
-                jawiDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level IN (1, 2, 3, 4) ${buildQuery.queryString} LIMIT 1) as total`),
-                jawiDB.raw(`${buildQuery.otherRules.requiredCategories.categories.length > 0 && buildQuery.otherRules.requiredCategories.value > 0 ? `(CASE WHEN (SELECT COUNT(DISTINCT(ep.event_detail_id)) FROM event_peserta ep WHERE ep.kontingen_id = event_kontingen.id AND ep.event_detail_id IN ${buildQuery.otherRules.requiredCategories.categories} LIMIT 1) < ${buildQuery.otherRules.requiredCategories.value} THEN 0 ELSE 1 END)` : `1`} as requiredCategories`),
-                jawiDB.raw(`${buildQuery.otherRules.minimumAthletesContingent > 0 ? `(CASE WHEN (SELECT COUNT(DISTINCT(ep.group_id)) FROM event_peserta ep WHERE ep.kontingen_id = event_kontingen.id LIMIT 1) < ${buildQuery.otherRules.minimumAthletesContingent} THEN 0 ELSE 1 END)` : `1`} as minimumAthletesContingent`)
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level IN (3, 4) ${buildQuery.queryString} LIMIT 1) as bronze`),
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level = 2 ${buildQuery.queryString} LIMIT 1) as silver`),
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level = 1 ${buildQuery.queryString} LIMIT 1) as gold`),
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level IN (1, 2, 3, 4) ${buildQuery.queryString} LIMIT 1) as total`),
+                mainDB.raw(`${buildQuery.otherRules.requiredCategories.categories.length > 0 && buildQuery.otherRules.requiredCategories.value > 0 ? `(CASE WHEN (SELECT COUNT(DISTINCT(ep.event_detail_id)) FROM event_peserta ep WHERE ep.kontingen_id = event_kontingen.id AND ep.event_detail_id IN ${buildQuery.otherRules.requiredCategories.categories} LIMIT 1) < ${buildQuery.otherRules.requiredCategories.value} THEN 0 ELSE 1 END)` : `1`} as requiredCategories`),
+                mainDB.raw(`${buildQuery.otherRules.minimumAthletesContingent > 0 ? `(CASE WHEN (SELECT COUNT(DISTINCT(ep.group_id)) FROM event_peserta ep WHERE ep.kontingen_id = event_kontingen.id LIMIT 1) < ${buildQuery.otherRules.minimumAthletesContingent} THEN 0 ELSE 1 END)` : `1`} as minimumAthletesContingent`)
             )
             .where({ "event_kontingen.status": 1 })
             .orderBy("total", "desc")
@@ -203,7 +203,7 @@ const winnerRepository = {
 
         if (sortColumn !== "" && sortDir !== "") baseQuery.orderBy(sortColumn, sortDir);
 
-        const countQuery = jawiDB("event_kontingen")
+        const countQuery = mainDB("event_kontingen")
             .innerJoin("events", "events.id", "event_kontingen.event_id")
             .where({ "event_kontingen.status": 1 })
             .count({ total: "*" });

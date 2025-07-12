@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import jawiDB from "../services/knexJawiDB"
+import mainDB from "../services/knexMainDB"
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import ExcelJS from "exceljs"
 import { ENV } from "../config/env";
@@ -23,7 +23,7 @@ export type ImportEventDataParams = {
 
 const eventsRepository = {
     async all() {
-        const data = await jawiDB("events")
+        const data = await mainDB("events")
             .select("id", "name")
             .orderBy("name", "asc");
 
@@ -31,18 +31,18 @@ const eventsRepository = {
     },
 
     async list(params: DataTableRequest) {
-        const baseQuery = jawiDB("events")
+        const baseQuery = mainDB("events")
             .select(
                 "events.id",
                 "events.name",
                 "events.date_start",
                 "events.date_end",
-                jawiDB.raw(`(
+                mainDB.raw(`(
                 SELECT COUNT(ep.id)
                 FROM event_peserta ep
                 WHERE ep.event_id = events.id AND ep.status = 1
                 ) as athlete_count`),
-                jawiDB.raw(`(
+                mainDB.raw(`(
                 SELECT COUNT(ek.id)
                 FROM event_kontingen ek
                 WHERE ek.event_id = events.id AND ek.status = 1
@@ -61,7 +61,7 @@ const eventsRepository = {
 
         if (sortColumn !== "" && sortDir !== "") baseQuery.orderBy(sortColumn, sortDir);
 
-        const countQuery = jawiDB("events").count({ total: "*" });
+        const countQuery = mainDB("events").count({ total: "*" });
         countQuery.where((builder) => dataTableQuery.searchQuery(builder, params));
         countQuery.where((builder) => dataTableQuery.filtersQuery(builder, params));
 
@@ -84,7 +84,7 @@ const eventsRepository = {
 
     async info(id: string) {
         try {
-            const data = await jawiDB("events").select("id", "name", "date_start", "date_end", "arena", "certificate_prefix").where({ id }).first();
+            const data = await mainDB("events").select("id", "name", "date_start", "date_end", "arena", "certificate_prefix").where({ id }).first();
             if (!data?.id) {
                 throw new Error("Event not found");
             }
@@ -98,12 +98,12 @@ const eventsRepository = {
     async update(params: EditEventParams, req: Request) {
         try {
             const user = await middleware.getInfoByToken(req);
-            const data = await jawiDB("events").select("id").where({ id: params.id }).first();
+            const data = await mainDB("events").select("id").where({ id: params.id }).first();
             const { name, arena, certificatePrefix: certificate_prefix, date } = params;
             const date_start = dayjs(date[0]).format("YYYY-MM-DD");
             const date_end = dayjs(date[1]).format("YYYY-MM-DD");
             if (data?.id) {
-                await jawiDB.transaction(async (trx) => {
+                await mainDB.transaction(async (trx) => {
 
                     const data = {
                         name,
@@ -131,9 +131,9 @@ const eventsRepository = {
 
     async resetData(id: string) {
         try {
-            const event = await jawiDB("events").select("*").where({ id }).first();
+            const event = await mainDB("events").select("*").where({ id }).first();
             if (event?.id) {
-                await jawiDB.transaction(async (trx) => {
+                await mainDB.transaction(async (trx) => {
                     // delete event winner first
                     await trx("winner").where({ "event_id": id }).delete();
                     // delete event jadwal first
@@ -190,7 +190,7 @@ const eventsRepository = {
             let contingentCount: number = 0;
             const user = await middleware.getInfoByToken(req);
 
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 worksheet.eachRow(async (row, rowNumber) => {
                     if (row.values && Array.isArray(row.values)) {
                         if (rowNumber > 1) {
@@ -383,7 +383,7 @@ const eventsRepository = {
                                 .innerJoin("event_detail", "event_detail.id", "event_peserta.event_detail_id")
                                 .innerJoin("kategori", "kategori_id", "event_detail.kategori_id")
                                 .select("event_peserta.group_id")
-                                .whereRaw(jawiDB.raw(
+                                .whereRaw(mainDB.raw(
                                     `(SELECT COUNT(ep.id)
                                 FROM event_peserta ep
                                 INNER JOIN event_detail ed ON ed.id = ep.event_detail_id

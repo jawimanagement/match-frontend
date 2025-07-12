@@ -1,7 +1,7 @@
 import { Request } from "express";
 import { randomUUID } from "crypto";
 import { EventKontingen } from "../domain/EventKontingen";
-import jawiDB from "../services/knexJawiDB";
+import mainDB from "../services/knexMainDB";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import middleware from "../config/middleware";
 import logger from "../services/logger";
@@ -10,7 +10,7 @@ const eventKontingenRepository = {
     async save(params: EventKontingen, req: Request) {
         try {
             const user = await middleware.getInfoByToken(req);
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 if (params.id) {
                     const eventKontingenData = {
                         name: params.name,
@@ -54,7 +54,7 @@ const eventKontingenRepository = {
     },
 
     async list(params: DataTableRequest) {
-        const baseQuery = jawiDB("event_kontingen")
+        const baseQuery = mainDB("event_kontingen")
             .innerJoin("events", "events.id", "event_kontingen.event_id")
             .select(
                 "event_kontingen.id",
@@ -62,7 +62,7 @@ const eventKontingenRepository = {
                 "event_kontingen.status",
                 "events.name as event_name",
                 "event_kontingen.event_id",
-                jawiDB.raw(`(
+                mainDB.raw(`(
                 SELECT COUNT(ep.id)
                 FROM event_peserta ep
                 WHERE ep.kontingen_id = event_kontingen.id AND ep.status = 1
@@ -82,7 +82,7 @@ const eventKontingenRepository = {
         if (sortColumn !== "" && sortDir !== "") baseQuery.orderBy(sortColumn, sortDir);
 
         // Clone for total count with filter
-        const countQuery = jawiDB("event_kontingen")
+        const countQuery = mainDB("event_kontingen")
             .innerJoin("events", "events.id", "event_kontingen.event_id")
             .count({ total: "*" });
         countQuery.where((builder) => dataTableQuery.searchQuery(builder, params));
@@ -103,7 +103,7 @@ const eventKontingenRepository = {
 
     async remove(id: string) {
         try {
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 await trx("event_kontingen").where({ id }).delete();
                 await logger.save("event_kontingen", {}, id, "delete");
             });
@@ -113,7 +113,7 @@ const eventKontingenRepository = {
     },
 
     async getByEvent(event_id: string) {
-        const data = await jawiDB("event_kontingen").where({ event_id })
+        const data = await mainDB("event_kontingen").where({ event_id })
             .select("id", "name");
 
         return data as { id: string, name: string }[];
@@ -122,11 +122,11 @@ const eventKontingenRepository = {
     async updateStatus(id: string, req: Request) {
         try {
             const user = await middleware.getInfoByToken(req);
-            const athlete = await jawiDB("event_kontingen").where({ id }).first();
+            const athlete = await mainDB("event_kontingen").where({ id }).first();
 
             if (!athlete?.id) throw new Error("Contigent not found");
 
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 const data = {
                     status: athlete?.status === 0 ? 1 : 0,
                     paid: athlete?.paid === 0 ? 1 : 0,

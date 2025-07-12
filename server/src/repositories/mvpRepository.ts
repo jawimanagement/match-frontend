@@ -1,4 +1,4 @@
-import jawiDB from "../services/knexJawiDB";
+import mainDB from "../services/knexMainDB";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 
 /**
@@ -10,7 +10,7 @@ const mvpRepository = {
 
         const nextPartaiQuery = (corner: "red" | "blue") => `(SELECT j.partai FROM jadwal j WHERE j.event_id = jadwal.event_id AND j.kategori_id = jadwal.kategori_id AND j.golongan_id = jadwal.golongan_id AND j.gender_id = jadwal.gender_id AND j.kelas_id = jadwal.kelas_id AND j.pool = jadwal.pool AND j.${corner}_bye = jadwal.partai AND j.winner IS NULL AND j.id != jadwal.id LIMIT 1)`
 
-        const baseQuery = jawiDB("jadwal")
+        const baseQuery = mainDB("jadwal")
             .innerJoin("event_peserta", "event_peserta.group_id", "jadwal.winner")
             .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
             .innerJoin("kategori", "jadwal.kategori_id", "kategori.id")
@@ -19,39 +19,39 @@ const mvpRepository = {
             .leftJoin("kelas_tdg", "kelas_tdg.id", "jadwal.kelas_id")
             .select(
                 "jadwal.id",
-                jawiDB.raw("(SELECT j.winner FROM jadwal j WHERE j.winner = event_peserta.group_id ORDER BY FIELD(j.cualification, 3, 2) LIMIT 1) as winner"),
+                mainDB.raw("(SELECT j.winner FROM jadwal j WHERE j.winner = event_peserta.group_id ORDER BY FIELD(j.cualification, 3, 2) LIMIT 1) as winner"),
                 "jadwal.pool",
                 "jadwal.winner",
                 "jadwal.partai",
 
                 "event_peserta.group_id",
 
-                jawiDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalScore"),
+                mainDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalScore"),
 
-                jawiDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.bina.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.bina.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalBinaScore"),
+                mainDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.bina.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.bina.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalBinaScore"),
 
-                jawiDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.hukum.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.hukum.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalHukumScore"),
+                mainDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.hukum.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.hukum.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalHukumScore"),
 
-                jawiDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.peringatan.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.peringatan.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalPeringatanScore"),
+                mainDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.peringatan.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.peringatan.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalPeringatanScore"),
 
-                jawiDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.jatuh.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.jatuh.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalJatuhanScore"),
+                mainDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.jatuh.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.jatuh.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalJatuhanScore"),
 
-                jawiDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.tendang.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.tendang.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalTendanganScore"),
+                mainDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.tendang.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.tendang.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalTendanganScore"),
 
-                jawiDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.pukul.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.pukul.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalPukulanScore"),
+                mainDB.raw("IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.pukul.red')) FROM jadwal j WHERE j.red_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) + IFNULL((SELECT SUM(JSON_VALUE(j.score, '$.pukul.blue')) FROM jadwal j WHERE j.blue_corner = event_peserta.group_id AND j.score IS NOT NULL), 0) as totalPukulanScore"),
 
-                jawiDB.raw("(SELECT p.name FROM peserta p INNER JOIN event_peserta ep ON ep.peserta_id = p.id WHERE ep.group_id = event_peserta.group_id LIMIT 1) as pesertaName"),
+                mainDB.raw("(SELECT p.name FROM peserta p INNER JOIN event_peserta ep ON ep.peserta_id = p.id WHERE ep.group_id = event_peserta.group_id LIMIT 1) as pesertaName"),
 
                 "event_kontingen.name as kontingen",
 
-                jawiDB.raw("(SELECT j.cualification FROM jadwal j WHERE j.winner = event_peserta.group_id ORDER BY FIELD(j.cualification, 3, 2) LIMIT 1) as cualification"),
+                mainDB.raw("(SELECT j.cualification FROM jadwal j WHERE j.winner = event_peserta.group_id ORDER BY FIELD(j.cualification, 3, 2) LIMIT 1) as cualification"),
 
                 'gender.alias as gender',
                 'golongan.name as group',
                 'kategori.name as kategori',
                 'kelas_tdg.name as kelas',
 
-                jawiDB.raw(`IFNULL(${nextPartaiQuery('red')}, ${nextPartaiQuery('blue')}) as nextPartai`),
+                mainDB.raw(`IFNULL(${nextPartaiQuery('red')}, ${nextPartaiQuery('blue')}) as nextPartai`),
             )
             .whereRaw("jadwal.winner NOT IN (SELECT w.group_id FROM winner w WHERE w.level IN (2, 3, 4) AND w.event_detail_id = event_peserta.event_detail_id)")
             .whereIn("jadwal.cualification", [2, 3]) // semi final and grand final
@@ -84,7 +84,7 @@ const mvpRepository = {
 
         if (sortColumn !== "" && sortDir !== "") baseQuery.orderBy(sortColumn, sortDir);
 
-        const countQuery = jawiDB("jadwal")
+        const countQuery = mainDB("jadwal")
             .innerJoin("event_peserta", "event_peserta.group_id", "jadwal.winner")
             .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
             .innerJoin("kategori", "jadwal.kategori_id", "kategori.id")

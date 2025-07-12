@@ -2,7 +2,7 @@ import { Knex } from 'knex';
 
 export async function up(knex: Knex): Promise<void> {
     await knex.schema.createTable('user', (table) => {
-        table.string('id', 255).primary();
+        table.string('id', 255).primary().notNullable();
         table.string('email', 255).unique().notNullable();
         table.string('name', 255).notNullable();
         table.string('password').notNullable();

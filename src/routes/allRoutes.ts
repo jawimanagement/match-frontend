@@ -24,7 +24,7 @@ export type RoutesProps = {
 
 const noAuthRoutes: RoutesProps[] = [
     { path: "/login", component: Login, title: "Login", useHeader: false, isAdmin: false },
-    { path: "/admin/login", component: AdminLogin, title: "Admin Login", useHeader: false, isAdmin: true },
+    { path: "/admin/login", component: AdminLogin, title: "Login", useHeader: false, isAdmin: true },
     { path: "/init-app", component: InitApp, isAuthProtected: false, title: "Init App", isGlobal: true },
 ].map(route => ({
     ...route,

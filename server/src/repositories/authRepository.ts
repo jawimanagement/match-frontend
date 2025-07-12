@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import middleware from "../config/middleware";
 import { Auth } from "../domain/Auth";
 import dewanDB from "../services/knexDewanDB";
-import jawiDB from "../services/knexJawiDB";
+import mainDB from "../services/knexMainDB";
 import { User } from "../domain/User";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import { ENV } from "../config/env";
@@ -65,7 +65,7 @@ const authRepository = {
                 throw new Error("User not found");
             }
 
-            const user = await jawiDB("user").select("name", "email", "password", "role_id").where({ "id": user_id }).first();
+            const user = await mainDB("user").select("name", "email", "password", "role_id").where({ "id": user_id }).first();
 
             return user as User;
         } catch (error: any) {

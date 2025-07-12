@@ -1,6 +1,6 @@
 import e, { Request } from "express";
 // import { ENV } from "../config/env";
-import jawiDB from "../services/knexJawiDB";
+import mainDB from "../services/knexMainDB";
 import customFunctions from "../utils/customFunctions";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import middleware from "../config/middleware";
@@ -26,7 +26,7 @@ const pool = {
                 return randomUUID();
             });
             // get pool number
-            const getLatestPoolNumber = await jawiDB("undian")
+            const getLatestPoolNumber = await mainDB("undian")
                 .select("pool")
                 .where({ kategori_id, golongan_id, gender_id, event_id, kelas_id: typeof kelas_id === "undefined" ? null : kelas_id, undian_type: 2 })
                 .orderBy("pool", "desc")
@@ -34,7 +34,7 @@ const pool = {
 
             const latestPoolNumber: number = getLatestPoolNumber?.pool ? getLatestPoolNumber?.pool as number : 0;
 
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 for (let i = 0; i < params.groupID.length; i++) {
                     // check group ID first before insert
                     const groups = await trx("undian")
@@ -82,7 +82,7 @@ const pool = {
         }
     },
     async listByUndian(params: DataTableRequest) {
-        const baseQuery = jawiDB("undian")
+        const baseQuery = mainDB("undian")
             .innerJoin("kategori", "kategori.id", "undian.kategori_id")
             .innerJoin("golongan", "golongan.id", "undian.golongan_id")
             .innerJoin("gender", "gender.id", "undian.gender_id")
@@ -96,7 +96,7 @@ const pool = {
                 'kelas_tdg.name as kelas',
                 'golongan.min_age',
                 "undian.pool",
-                jawiDB.raw(`(SELECT COUNT(u.id) FROM undian u WHERE u.undian_id = undian.undian_id AND u.undian_type = 2 GROUP BY u.undian_id LIMIT 1) as participant`)
+                mainDB.raw(`(SELECT COUNT(u.id) FROM undian u WHERE u.undian_id = undian.undian_id AND u.undian_type = 2 GROUP BY u.undian_id LIMIT 1) as participant`)
             )
             .where({ "undian.undian_type": 2 })
             .groupBy("undian.undian_id");
@@ -120,7 +120,7 @@ const pool = {
         // ✅ 4. Apply pagination
         baseQuery.limit(params.limit).offset(params.offset);
 
-        const groupCountQuery = jawiDB("undian")
+        const groupCountQuery = mainDB("undian")
             .innerJoin("kategori", "kategori.id", "undian.kategori_id")
             .innerJoin("golongan", "golongan.id", "undian.golongan_id")
             .innerJoin("gender", "gender.id", "undian.gender_id")
@@ -142,7 +142,7 @@ const pool = {
     },
     async remove(undian_id: string) {
         try {
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 await trx("undian").where({ undian_id }).delete();
                 await logger.save("undian", {}, undian_id, "delete");
             });
@@ -156,7 +156,7 @@ const battle = {
     async list(params: DataTableRequest) {
 
         // ✅ 2. Base query: select paginated group_id results
-        const baseQuery = jawiDB("event_peserta")
+        const baseQuery = mainDB("event_peserta")
             .innerJoin("peserta", "peserta.id", "event_peserta.peserta_id")
             .innerJoin("event_detail", "event_detail.id", "event_peserta.event_detail_id")
             .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
@@ -175,12 +175,12 @@ const battle = {
                 'event_peserta.event_id',
                 'event_peserta.group_id',
                 'event_peserta.group_id as id',
-                jawiDB.raw(`(CASE 
+                mainDB.raw(`(CASE 
                 WHEN (SELECT COUNT(ep.id) FROM event_peserta ep WHERE ep.group_id = event_peserta.group_id) < kategori.min_athlete THEN 0 
                 WHEN (SELECT COUNT(ep.id) FROM event_peserta ep WHERE ep.group_id = event_peserta.group_id) > kategori.max_athlete THEN 2 
                 ELSE 1 END) as group_count`)
             )
-            .whereRaw(jawiDB.raw(`(SELECT COUNT(u.id) FROM undian u WHERE u.event_id = event_peserta.event_id AND u.group_id = event_peserta.group_id LIMIT 1) < 1`))
+            .whereRaw(mainDB.raw(`(SELECT COUNT(u.id) FROM undian u WHERE u.event_id = event_peserta.event_id AND u.group_id = event_peserta.group_id LIMIT 1) < 1`))
             .groupBy("event_peserta.group_id")
 
         baseQuery.where(builder => {
@@ -203,7 +203,7 @@ const battle = {
         baseQuery.limit(params.limit).offset(params.offset);
 
         // ✅ 5. Build the countQuery correctly — just count matching group_ids
-        const groupCountQuery = jawiDB("event_peserta")
+        const groupCountQuery = mainDB("event_peserta")
             .innerJoin("peserta", "peserta.id", "event_peserta.peserta_id")
             .innerJoin("event_detail", "event_detail.id", "event_peserta.event_detail_id")
             .innerJoin("event_kontingen", "event_kontingen.id", "event_peserta.kontingen_id")
@@ -211,7 +211,7 @@ const battle = {
             .innerJoin("golongan", "golongan.id", "event_detail.golongan_id")
             .innerJoin("gender", "gender.id", "event_detail.gender_id")
             .leftJoin("kelas_tdg", "kelas_tdg.id", "event_detail.kelas_id")
-            .whereRaw(jawiDB.raw(`(SELECT COUNT(u.id) FROM undian u WHERE u.event_id = event_peserta.event_id AND u.group_id = event_peserta.group_id LIMIT 1) < 1`))
+            .whereRaw(mainDB.raw(`(SELECT COUNT(u.id) FROM undian u WHERE u.event_id = event_peserta.event_id AND u.group_id = event_peserta.group_id LIMIT 1) < 1`))
             .modify(builder => {
                 dataTableQuery.searchQuery(builder, params);
                 dataTableQuery.filtersQuery(builder, params);
@@ -225,7 +225,7 @@ const battle = {
 
         // ✅ 6. Enrich athlete names (optional)
         for (let i = 0; i < list.length; i++) {
-            const pesertaData: { name: string }[] = await jawiDB("event_peserta")
+            const pesertaData: { name: string }[] = await mainDB("event_peserta")
                 .innerJoin("peserta", "peserta.id", "event_peserta.peserta_id")
                 .select("peserta.name")
                 .where({ "event_peserta.group_id": list[i]?.group_id as string });
@@ -252,7 +252,7 @@ const battle = {
                 return randomUUID();
             });
             // get pool number
-            const getLatestPoolNumber = await jawiDB("undian")
+            const getLatestPoolNumber = await mainDB("undian")
                 .select("pool")
                 .where({ kategori_id, golongan_id, gender_id, event_id, kelas_id: typeof kelas_id === "undefined" ? null : kelas_id, undian_type: 1 })
                 .orderBy("pool", "desc")
@@ -260,7 +260,7 @@ const battle = {
 
             const latestPoolNumber: number = getLatestPoolNumber?.pool ? getLatestPoolNumber?.pool as number : 0;
 
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 for (let i = 0; i < params.groupID.length; i++) {
                     // check group ID first before insert
                     const groups = await trx("undian")
@@ -308,7 +308,7 @@ const battle = {
         }
     },
     async listByUndian(params: DataTableRequest) {
-        const baseQuery = jawiDB("undian")
+        const baseQuery = mainDB("undian")
             .innerJoin("kategori", "kategori.id", "undian.kategori_id")
             .innerJoin("golongan", "golongan.id", "undian.golongan_id")
             .innerJoin("gender", "gender.id", "undian.gender_id")
@@ -322,7 +322,7 @@ const battle = {
                 'kelas_tdg.name as kelas',
                 'golongan.min_age',
                 "undian.pool",
-                jawiDB.raw(`(SELECT COUNT(u.id) FROM undian u WHERE u.undian_id = undian.undian_id AND u.undian_type = 1 GROUP BY u.undian_id LIMIT 1) as participant`)
+                mainDB.raw(`(SELECT COUNT(u.id) FROM undian u WHERE u.undian_id = undian.undian_id AND u.undian_type = 1 GROUP BY u.undian_id LIMIT 1) as participant`)
             )
             .where({ "undian.undian_type": 1 })
             .groupBy("undian.undian_id");
@@ -346,7 +346,7 @@ const battle = {
         // ✅ 4. Apply pagination
         baseQuery.limit(params.limit).offset(params.offset);
 
-        const groupCountQuery = jawiDB("undian")
+        const groupCountQuery = mainDB("undian")
             .innerJoin("kategori", "kategori.id", "undian.kategori_id")
             .innerJoin("golongan", "golongan.id", "undian.golongan_id")
             .innerJoin("gender", "gender.id", "undian.gender_id")
@@ -368,7 +368,7 @@ const battle = {
     },
     async remove(undian_id: string) {
         try {
-            await jawiDB.transaction(async (trx) => {
+            await mainDB.transaction(async (trx) => {
                 await trx("undian").where({ undian_id }).delete();
                 await logger.save("undian", {}, undian_id, "delete");
             });
