@@ -10,22 +10,24 @@ function InitApp() {
     const urlApi = useApp((state) => state.apiURL);
     const setApiURL = useApp((state) => state.setApiURL);
 
-    const submitForm = async (/** @type {{ apiURL: any; }} */ values) => {
-        /**
-         * Asynchronously sets the API URL state and resolves when done.
-         *
-         * @returns {Promise<boolean>} A promise that resolves to true after setting the API URL.
-         */
-        const setURL = async () => {
-            return new Promise((resolve) => {
-                const { apiURL } = values;
-                console.log({ apiURL });
-                setApiURL(apiURL);
-                resolve(true);
-            })
-        }
+    /**
+     * Asynchronously sets the API URL state and resolves when done.
+     *
+     * @returns {Promise<boolean>} A promise that resolves to true after setting the API URL.
+     */
+    const setURL = async (/** @type {{ apiURL: any; }} */ values) => {
+        return new Promise((resolve) => {
+            const { apiURL } = values;
+            console.log({ apiURL });
+            setApiURL(apiURL);
+            resolve(true);
+        });
+    }
 
-        setURL().then(() => navigate('/login', { replace: true }));
+    const submitForm = async (/** @type {{ apiURL: any; }} */ values) => {
+        await setURL(values);
+        console.log({ navigate: true });
+        navigate('/login');
     }
 
     return (

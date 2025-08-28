@@ -1,4 +1,4 @@
-import { Button, Card, Form, Input } from "antd";
+import { Button, Card, Checkbox, Form, Input, Switch, Typography } from "antd";
 import { useState } from "react";
 import { LeftOutlined, UserOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
@@ -20,9 +20,11 @@ function AdminLogin() {
     const submitForm = async (/** @type {any} */ values) => {
         // Handle form submission
         setLoading(true);
-        /** @type {{username : string, password : string}} */
-        const { username, password } = values;
-        await authActions.login({ username, password })
+        /** @type {{username : string, password : string, remember : "on" | undefined}} */
+        const { username, password, remember } = values;
+        const isRemember = typeof remember !== "undefined" && remember === "on";
+        console.log({ values })
+        await authActions.login({ username, password, remember: isRemember })
             .then((response) => {
                 setNotifier({ type: "success", description: response.message });
                 const userData = { ...response.data.user, token: response.data.token };
@@ -65,6 +67,20 @@ function AdminLogin() {
                     // className="py-0"
                     >
                         <Input.Password variant="underlined" placeholder="Password" />
+                    </Form.Item>
+
+                    <Form.Item
+                        name={"remember"}
+                    // rules={[{ type: "boolean" }]}
+                    >
+                        <div className="flex flex-row !space-x-3">
+                            <Checkbox onChange={e => {
+                                form.setFieldValue("remember", e.target.value)
+                            }} />
+                            <Typography.Text>
+                                Remember me
+                            </Typography.Text>
+                        </div>
                     </Form.Item>
 
                     <Form.Item className="!mt-8">

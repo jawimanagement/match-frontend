@@ -1,10 +1,10 @@
 import getAdminApiInstance from "@/api/admin.apiClient";
 import { DataResponse, SuccessResponse } from "./utils";
 
-const login = async ({ username, password }: { username: string, password: string }) => {
+const login = async ({ username, password, remember }: { username: string, password: string, remember: boolean }) => {
     const api = await getAdminApiInstance();
     try {
-        const response = await api.post("auth/login", { username, password });
+        const response = await api.post("auth/login", { username, password, remember });
         return response.data as DataResponse;
     } catch (error: any) {
         throw new Error(error);

@@ -1,12 +1,12 @@
 import { Request } from "express";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import mainDB from "../services/knexMainDB";
-import customFunctions from "../utils/customFunctions";
+import helper from "../utils/helper";
 import logger from "../services/logger";
 import { randomUUID } from "crypto";
 import middleware from "../config/middleware";
 import { ENV } from "../config/env";
-import jawiConstants from "../utils/costants";
+import noesaConstants from "../utils/costants";
 
 export interface SaveScheduleParams {
     id?: string;
@@ -150,7 +150,7 @@ const batlle = {
 
                     let athleteArray: string[] = [];
                     if (athleteName.length > 1) {
-                        athleteArray = customFunctions.getLongestWord(athleteName);
+                        athleteArray = helper.getLongestWord(athleteName);
                     } else if (athleteName.length === 1) {
                         athleteArray = [athleteName[0].name];
                     }
@@ -307,7 +307,7 @@ const batlle = {
                     win_by: params.winBy,
                     updated_by: user.id,
                     updated_at: new Date(),
-                    ...(jadwalData?.score === null ? { score: JSON.stringify(jawiConstants.finalScoreData) } : {}),
+                    ...(jadwalData?.score === null ? { score: JSON.stringify(noesaConstants.finalScoreData) } : {}),
                 };
 
                 await trx("jadwal").where({ id: params.id }).update(data);
@@ -677,7 +677,7 @@ const all = {
 
                     let athleteArray: string[] = [];
                     if (athleteName.length > 1) {
-                        athleteArray = customFunctions.getLongestWord(athleteName);
+                        athleteArray = helper.getLongestWord(athleteName);
                     } else if (athleteName.length === 1) {
                         athleteArray = [athleteName[0].name];
                     }

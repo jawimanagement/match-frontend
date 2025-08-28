@@ -12,8 +12,8 @@ const getLongestWord = (data: { name: string }[]): string[] => {
     });
 }
 
-const customFunctions = {
+const helper = {
     getLongestWord,
 }
 
-export default customFunctions;
+export default helper;

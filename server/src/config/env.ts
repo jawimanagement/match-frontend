@@ -16,11 +16,11 @@ export const ENV = {
     PORT: process.env.PORT || '3000',
     BASE_URL: process.env.BASE_URL || 'http://localhost',
     JWT_SECRET: process.env.JWT_SECRET,
-    JAWI_DB: {
-        HOST: process.env.JAWI_DB_HOST,
-        USER: process.env.JAWI_DB_USER,
-        PASS: process.env.JAWI_DB_PASS,
-        NAME: process.env.JAWI_DB_NAME,
+    MAIN_DB: {
+        HOST: process.env.MAIN_DB_HOST,
+        USER: process.env.MAIN_DB_USER,
+        PASS: process.env.MAIN_DB_PASS,
+        NAME: process.env.MAIN_DB_NAME,
     },
     BETA_DB: {
         HOST: process.env.BETA_DB_HOST,

@@ -1,25 +1,14 @@
 import knex from 'knex';
 import { ENV } from '../config/env';
 import dayjs from 'dayjs';
+import dbConfig from '../config/database/main';
 
-const mainDB = knex({
-  client: 'mysql2', // or 'pg' for PostgreSQL
-  connection: {
-    host: ENV.JAWI_DB.HOST,
-    user: ENV.JAWI_DB.USER,
-    password: ENV.JAWI_DB.PASS,
-    database: ENV.JAWI_DB.NAME,
-  },
-  migrations: {
-    extension: "ts",
-    directory: "./src/database/migrate"
-  }
-});
+const mainDB = knex(dbConfig.main);
 
 mainDB.on('query', (queryData) => {
-  console.log(`[${ENV.JAWI_DB.NAME}] ${dayjs(Date.now()).format("YYYY MMM DD H:m:s")} [SQL]`, queryData.sql);
+  console.log(`[${ENV.MAIN_DB.NAME}] ${dayjs(Date.now()).format("YYYY MMM DD H:m:s")} [SQL]`, queryData.sql);
   if (queryData.bindings) {
-    console.log(`[${ENV.JAWI_DB.NAME}] ${dayjs(Date.now()).format("YYYY MMM DD H:m:s")} [Bindings]`, queryData.bindings);
+    console.log(`[${ENV.MAIN_DB.NAME}] ${dayjs(Date.now()).format("YYYY MMM DD H:m:s")} [Bindings]`, queryData.bindings);
   }
 });
 

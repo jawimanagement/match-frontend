@@ -1,7 +1,7 @@
 import e, { Request } from "express";
 // import { ENV } from "../config/env";
 import mainDB from "../services/knexMainDB";
-import customFunctions from "../utils/customFunctions";
+import helper from "../utils/helper";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import middleware from "../config/middleware";
 import { randomUUID } from "crypto";
@@ -233,7 +233,7 @@ const battle = {
             if (pesertaData.length > 0) {
                 let athleteArray: string[] = [];
                 if (pesertaData.length > 1) {
-                    athleteArray = customFunctions.getLongestWord(pesertaData);
+                    athleteArray = helper.getLongestWord(pesertaData);
                 } else if (pesertaData.length === 1) {
                     athleteArray = [pesertaData[0].name];
                 }

@@ -2,7 +2,7 @@ import AdminContainer from "@/component/extends/AdminContainer";
 import DataTable, { DataTableRef } from "@/component/ui/DataTable";
 import ModalFilters from "@/component/ui/ModalFilters";
 import dataTableUtils from "@/utils/dataTable";
-import { ExportOutlined, FileExcelOutlined, FilePdfOutlined, QuestionCircleFilled, QuestionCircleOutlined, SyncOutlined } from "@ant-design/icons";
+import { ExportOutlined, FileExcelOutlined, FilePdfOutlined, SyncOutlined } from "@ant-design/icons";
 import { Card, Divider, Form, Select, Tag, Tooltip } from "antd";
 import React from "react";
 
@@ -105,9 +105,56 @@ export default function Winner() {
                     {(data.requiredCategories < 1 || data.minimumAthletesContingent < 1) ? <span key={data.name} className="text-red-500">{data.name}{data.requiredCategories < 1 && <>{" "}<Tooltip title="One or more of required categories are not applied">*</Tooltip></>}{data.minimumAthletesContingent < 1 && <>{" "}<Tooltip title="Athletes count are less than minimum athleted">*</Tooltip></>}</span> : data.name}
                 </>
             ),
+            width: 250,
         },
         {
-            title: "Medals",
+            title: "Tanding",
+            children: [
+                {
+                    title: "Gold",
+                    dataIndex: "tandingGold",
+                    width: 100,
+                    align: "center",
+                },
+                {
+                    title: "Silver",
+                    dataIndex: "tandingSilver",
+                    width: 100,
+                    align: "center",
+                },
+                {
+                    title: "Bronze",
+                    dataIndex: "tandingBronze",
+                    width: 100,
+                    align: "center",
+                },
+            ],
+        },
+        {
+            title: "TGR",
+            children: [
+                {
+                    title: "Gold",
+                    dataIndex: "tgrGold",
+                    width: 100,
+                    align: "center",
+                },
+                {
+                    title: "Silver",
+                    dataIndex: "tgrSilver",
+                    width: 100,
+                    align: "center",
+                },
+                {
+                    title: "Bronze",
+                    dataIndex: "tgrBronze",
+                    width: 100,
+                    align: "center",
+                },
+            ],
+        },
+        {
+            title: "Subtotal",
             children: [
                 {
                     title: "Gold",
@@ -204,7 +251,7 @@ export default function Winner() {
                         extra={[
                             {
                                 type: "custom", label: "Export", extraType: "dropdown", dropdownItems: [
-                                    { type: "excel", label: "Excel", icon: <FileExcelOutlined />, exportOptions: { fileNamePrefix: "Winner" }, key: "exportExcel" },
+                                    // { type: "excel", label: "Excel", icon: <FileExcelOutlined />, exportOptions: { fileNamePrefix: "Winner" }, key: "exportExcel" },
                                     { type: "pdf", label: "PDF", icon: <FilePdfOutlined />, exportOptions: { fileNamePrefix: "Winner" }, key: "exportPdfs" }
                                 ], icon: <ExportOutlined />,
                             },

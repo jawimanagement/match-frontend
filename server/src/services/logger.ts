@@ -1,11 +1,11 @@
 import { randomUUID } from "crypto";
-import jawiDB from "./knexMainDB";
+import mainDB from "./knexMainDB";
 
 const save = async (table_target: string, value: { [s: string]: any }, primary_key: string, query: "update" | "delete" | "insert") => {
     const table = "log_table";
     const id = randomUUID();
     try {
-        await jawiDB.transaction(async (trx) => {
+        await mainDB.transaction(async (trx) => {
             const existing = await trx(table).where({ table_target, primary_key }).first();
             const status = query === "delete" ? 2 : 1;
             if (existing) {

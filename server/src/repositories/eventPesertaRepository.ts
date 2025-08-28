@@ -4,7 +4,7 @@ import mainDB from "../services/knexMainDB";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 import middleware from "../config/middleware";
 import logger from "../services/logger";
-import customFunctions from "../utils/customFunctions";
+import helper from "../utils/helper";
 import { ENV } from "../config/env";
 // import { ENV } from "../config/env";
 
@@ -338,7 +338,7 @@ const eventPesertaRepository = {
 
             let athleteArray: string[] = [];
             if (athleteName.length > 1) {
-                athleteArray = customFunctions.getLongestWord(athleteName);
+                athleteArray = helper.getLongestWord(athleteName);
             } else if (athleteName.length === 1) {
                 athleteArray = [athleteName[0].name];
             }

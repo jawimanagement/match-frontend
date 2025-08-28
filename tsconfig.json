@@ -36,7 +36,9 @@
       "@/hooks/*": [
         "./src/hooks/*"
       ],
-      "@/models/*" : ["./src/models/*"],
+      "@/models/*": [
+        "./src/models/*"
+      ],
     }
   },
   "include": [

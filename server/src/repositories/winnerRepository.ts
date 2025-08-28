@@ -1,5 +1,6 @@
 import { ENV } from "../config/env";
 import mainDB from "../services/knexMainDB";
+import noesaConstants from "../utils/costants";
 import dataTableQuery, { DataTableRequest } from "../utils/datatable";
 
 /**
@@ -178,10 +179,20 @@ const winnerRepository = {
             .select(
                 "event_kontingen.id",
                 "event_kontingen.name",
-                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level IN (3, 4) ${buildQuery.queryString} LIMIT 1) as bronze`),
-                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level = 2 ${buildQuery.queryString} LIMIT 1) as silver`),
-                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level = 1 ${buildQuery.queryString} LIMIT 1) as gold`),
-                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w WHERE w.kontingen_id = event_kontingen.id AND w.level IN (1, 2, 3, 4) ${buildQuery.queryString} LIMIT 1) as total`),
+
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w INNER JOIN event_detail edet ON edet.id = w.event_detail_id WHERE w.kontingen_id = event_kontingen.id AND w.level IN (3, 4) AND edet.kategori_id IN ('${noesaConstants.tandingIDS.join("', '")}') ${buildQuery.queryString} LIMIT 1) as tandingBronze`),
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w INNER JOIN event_detail edet ON edet.id = w.event_detail_id WHERE w.kontingen_id = event_kontingen.id AND w.level = 2 AND edet.kategori_id IN ('${noesaConstants.tandingIDS.join("', '")}') ${buildQuery.queryString} LIMIT 1) as tandingSilver`),
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w INNER JOIN event_detail edet ON edet.id = w.event_detail_id WHERE w.kontingen_id = event_kontingen.id AND w.level = 1 AND edet.kategori_id IN ('${noesaConstants.tandingIDS.join("', '")}') ${buildQuery.queryString} LIMIT 1) as tandingGold`),
+
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w INNER JOIN event_detail edet ON edet.id = w.event_detail_id WHERE w.kontingen_id = event_kontingen.id AND w.level IN (3, 4) AND edet.kategori_id NOT IN ('${noesaConstants.tandingIDS.join("', '")}') ${buildQuery.queryString} LIMIT 1) as tgrBronze`),
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w INNER JOIN event_detail edet ON edet.id = w.event_detail_id WHERE w.kontingen_id = event_kontingen.id AND w.level = 2 AND edet.kategori_id NOT IN ('${noesaConstants.tandingIDS.join("', '")}') ${buildQuery.queryString} LIMIT 1) as tgrSilver`),
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w INNER JOIN event_detail edet ON edet.id = w.event_detail_id WHERE w.kontingen_id = event_kontingen.id AND w.level = 1 AND edet.kategori_id NOT IN ('${noesaConstants.tandingIDS.join("', '")}') ${buildQuery.queryString} LIMIT 1) as tgrGold`),
+
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w INNER JOIN event_detail edet ON edet.id = w.event_detail_id WHERE w.kontingen_id = event_kontingen.id AND w.level IN (3, 4) ${buildQuery.queryString} LIMIT 1) as bronze`),
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w INNER JOIN event_detail edet ON edet.id = w.event_detail_id WHERE w.kontingen_id = event_kontingen.id AND w.level = 2 ${buildQuery.queryString} LIMIT 1) as silver`),
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w INNER JOIN event_detail edet ON edet.id = w.event_detail_id WHERE w.kontingen_id = event_kontingen.id AND w.level = 1 ${buildQuery.queryString} LIMIT 1) as gold`),
+
+                mainDB.raw(`(SELECT COUNT(w.id) FROM winner w INNER JOIN event_detail edet ON edet.id = w.event_detail_id WHERE w.kontingen_id = event_kontingen.id AND w.level IN (1, 2, 3, 4) ${buildQuery.queryString} LIMIT 1) as total`),
                 mainDB.raw(`${buildQuery.otherRules.requiredCategories.categories.length > 0 && buildQuery.otherRules.requiredCategories.value > 0 ? `(CASE WHEN (SELECT COUNT(DISTINCT(ep.event_detail_id)) FROM event_peserta ep WHERE ep.kontingen_id = event_kontingen.id AND ep.event_detail_id IN ${buildQuery.otherRules.requiredCategories.categories} LIMIT 1) < ${buildQuery.otherRules.requiredCategories.value} THEN 0 ELSE 1 END)` : `1`} as requiredCategories`),
                 mainDB.raw(`${buildQuery.otherRules.minimumAthletesContingent > 0 ? `(CASE WHEN (SELECT COUNT(DISTINCT(ep.group_id)) FROM event_peserta ep WHERE ep.kontingen_id = event_kontingen.id LIMIT 1) < ${buildQuery.otherRules.minimumAthletesContingent} THEN 0 ELSE 1 END)` : `1`} as minimumAthletesContingent`)
             )
