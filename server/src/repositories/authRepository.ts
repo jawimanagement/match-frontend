@@ -75,7 +75,7 @@ const authRepository = {
 
     async onlineUser(params: DataTableRequest) {
         const baseQuery = dewanDB("user_login")
-            .innerJoin(`${ENV.JAWI_DB.NAME}.user`, `${ENV.JAWI_DB.NAME}.user.id`, 'user_login.user_id')
+            .innerJoin(`${ENV.MAIN_DB.NAME}.user`, `${ENV.MAIN_DB.NAME}.user.id`, 'user_login.user_id')
             .select(
                 "user_login.id",
                 "user_login.arena",
