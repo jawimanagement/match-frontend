@@ -1,0 +1,5 @@
+.test-dist/
+.env
+var/
+
+.env.v2.local

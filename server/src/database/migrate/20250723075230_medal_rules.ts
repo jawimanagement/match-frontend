@@ -1,29 +1,31 @@
 import type { Knex } from "knex";
-import database from "../../utils/database";
+import database from "../../infrastructure/database/schema";
 
 const tableName = database.tableName.medalRules;
 
 export async function up(knex: Knex): Promise<void> {
-    const hasTable = await knex.schema.hasTable(tableName);
+  const hasTable = await knex.schema.hasTable(tableName);
 
-    if (!hasTable) { } else {
-        const columnsToAdd: { name: string; add: (table: Knex.AlterTableBuilder) => void }[] = [];
+  if (!hasTable) {
+  } else {
+    const columnsToAdd: {
+      name: string;
+      add: (table: Knex.AlterTableBuilder) => void;
+    }[] = [];
 
-        if (columnsToAdd.length > 0) {
-            await knex.schema.alterTable(tableName, (table) => {
-                for (const col of columnsToAdd) {
-                    col.add(table);
-                }
-            });
+    if (columnsToAdd.length > 0) {
+      await knex.schema.alterTable(tableName, (table) => {
+        for (const col of columnsToAdd) {
+          col.add(table);
         }
+      });
     }
+  }
 
-    await database.dropConstraints(knex, tableName);
+  await database.dropConstraints(knex, tableName);
 }
-
 
 export async function down(knex: Knex): Promise<void> {
-    await database.dropConstraints(knex, tableName);
-    await knex.schema.dropTable(tableName);
+  await database.dropConstraints(knex, tableName);
+  await knex.schema.dropTable(tableName);
 }
-

@@ -1,0 +1,1 @@
+export const V2_DEFAULT_DATATABLE_PAGESIZE = 10;

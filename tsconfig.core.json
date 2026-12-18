@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "types": [
+      "node",
+      "vite/client"
+    ]
+  },
+  "include": [
+    "src/domain/**/*.ts",
+    "src/application/**/*.ts",
+    "src/infrastructure/api/**/*.ts",
+    "src/infrastructure/realtime/**/*.ts",
+    "src/shared/errors.ts",
+    "src/vite-env.d.ts",
+    "tests/**/*.ts",
+    "scripts/**/*.ts"
+  ]
+}

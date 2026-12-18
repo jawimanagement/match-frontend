@@ -1,0 +1,338 @@
+[
+  {
+    "path": "/api/auth/login",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/auth/logout",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/auth/online-user",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/auth/terminate-session",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/user/all",
+    "methods": [
+      "get"
+    ]
+  },
+  {
+    "path": "/api/user/dashboard",
+    "methods": [
+      "get"
+    ]
+  },
+  {
+    "path": "/api/event/kontingen/list",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/kontingen/save",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/kontingen/delete",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/kontingen/get-by-event",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/kontingen/update-status",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/peserta/list",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/peserta/info",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/peserta/save",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/peserta/delete",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/peserta/update-group-id",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/peserta/get-team-members",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/peserta/save-team-members",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/peserta/get-by-detail",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/peserta/update-status",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/all",
+    "methods": [
+      "get"
+    ]
+  },
+  {
+    "path": "/api/event/list",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/info",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/update",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/reset-data",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/import-data",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/gender/all",
+    "methods": [
+      "get"
+    ]
+  },
+  {
+    "path": "/api/golongan/all",
+    "methods": [
+      "get"
+    ]
+  },
+  {
+    "path": "/api/kelas/all",
+    "methods": [
+      "get"
+    ]
+  },
+  {
+    "path": "/api/kategori/all",
+    "methods": [
+      "get"
+    ]
+  },
+  {
+    "path": "/api/lotting/battle/list",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/lotting/battle/save",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/lotting/battle/delete",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/lotting/battle/list-by-undian",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/lotting/pool/list",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/lotting/pool/save",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/lotting/pool/delete",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/lotting/pool/list-by-undian",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/schedule/battle/list",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/schedule/battle/save",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/schedule/battle/set-winner",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/schedule/all/list",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/schedule/all/info",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/schedule/all/delete",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/schedule/all/edit-properties",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/schedule/all/move-ordering",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/schedule/pool/list",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/schedule/pool/save",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/detail/list",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/event/detail/all",
+    "methods": [
+      "get"
+    ]
+  },
+  {
+    "path": "/api/event/detail/edit-properties",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/winner/list",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/winner/list-medals",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/medal-rules/save",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/medal-rules/info",
+    "methods": [
+      "post"
+    ]
+  },
+  {
+    "path": "/api/mvp/list",
+    "methods": [
+      "post"
+    ]
+  }
+]

@@ -6,6 +6,7 @@ interface ImportMetaEnv {
     readonly VITE_SITE_DESCRIPTION: string;
     readonly VITE_APP_VERSION: string;
     readonly VITE_ADMIN_API_URL: string;
+    readonly VITE_ADMIN_V2_API_URL?: string;
     readonly VITE_KATEGORI_TANDING_ID: string;
     readonly VITE_KATEGORI_TANDING_CHAMPIONSHIP: string;
     readonly VITE_KATEGORI_JURUS_BAKU: string;

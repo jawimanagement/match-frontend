@@ -1,19 +1,12 @@
 import { randomUUID } from "crypto";
-
-export interface EventKontingenProps {
-    name: string;
-    // kontingenId: string;
-    eventId: string;
-    status: number;
-}
-
+import type { SaveContingentParams } from "./entities";
+export type EventKontingenProps = Omit<SaveContingentParams, "id">;
 export class EventKontingen {
     public readonly id: string;
     name: string;
     // kontingenId: string;
     eventId: string;
     status: number;
-
     constructor(props: EventKontingenProps, id?: string) {
         this.id = id || randomUUID();
         this.name = props.name;
@@ -21,7 +14,6 @@ export class EventKontingen {
         this.eventId = props.eventId;
         this.status = props.status;
     }
-
     toJSON() {
         return {
             id: this.id,
@@ -29,6 +21,6 @@ export class EventKontingen {
             // kontingenId: this.kontingenId,
             eventId: this.eventId,
             status: this.status,
-        }
+        };
     }
 }

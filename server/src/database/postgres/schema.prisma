@@ -1,0 +1,477 @@
+// Canonical English entity names and fields. Silat enum values are domain codes.
+// Application-supplied IDs use fixed-width 26-character strings.
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CategoryCode {
+  tanding
+  ganda
+  regu
+  jurus_baku
+  solo_kreatif
+  tunggal
+}
+
+enum ScoreType {
+  punch
+  kick
+  drop
+  bina
+  hukum
+  tegur
+  kemantapan
+  kebenaran
+}
+
+enum ScoreStatus {
+  pending
+  valid
+  invalid
+}
+
+enum LogOperation {
+  create
+  update
+  delete
+}
+
+enum LogStatus {
+  success
+  failed
+}
+
+enum AthleteStatus {
+  disqualified
+  surrendered
+  valid
+  pending
+}
+
+enum WinnerStatus {
+  winner
+  loser
+  draw
+  pending
+}
+
+enum MatchScheduleSession {
+  morning
+  afternoon
+  evening
+}
+
+enum MatchScheduleStatus {
+  pending
+  running
+  finished
+}
+
+enum DrawType {
+  pool
+  match
+}
+
+enum MatchScheduleType {
+  pool
+  match
+}
+
+enum MatchCorner {
+  red
+  blue
+}
+
+enum WeightStatus {
+  overweight
+  underweight
+  surrendered
+  valid
+  pending
+}
+
+model Athletes {
+  id           String        @id @db.Char(26)
+  national_id  String
+  name         String
+  gender       Int
+  dob          String?
+  avatar       String?
+  participants Participant[]
+
+  @@map("athletes")
+}
+
+model Events {
+  id                String            @id @db.Char(26)
+  external_id       String
+  name              String
+  arena             Int?
+  contingents       Contingent[]
+  participant_teams ParticipantTeam[]
+  match_schedules   MatchSchedule[]
+  winners           Winner[]
+
+  draws Draw[]
+
+  @@map("events")
+}
+
+model FinalScore {
+  id                  String          @id @db.Char(26)
+  score_type          ScoreType
+  score               String
+  match_schedule_id   String          @db.Char(26)
+  participant_team_id String          @db.Char(26)
+  round               Int             @default(1)
+  increment           Int             @default(1)
+  created_at          Float
+  created_by          String          @db.Char(26)
+  match_schedule      MatchSchedule   @relation(fields: [match_schedule_id], references: [id])
+  participant_team    ParticipantTeam @relation(fields: [participant_team_id], references: [id])
+  creator             Users           @relation("FinalScoreCreator", fields: [created_by], references: [id])
+
+  @@index([match_schedule_id, participant_team_id], map: "final_score_match_team_idx")
+  @@map("final_score")
+}
+
+model AgeGroup {
+  id          String   @id @db.Char(26)
+  external_id String
+  name        String
+  min_age     Float?
+  max_age     Float?
+  weights     Weight[]
+
+  @@map("age_group")
+}
+
+model MatchSchedule {
+  id                     String                @id @db.Char(26)
+  events_id              String                @db.Char(26)
+  weight_id              String                @db.Char(26)
+  arena                  Int?                  @default(1)
+  schedule_type          MatchScheduleType     @default(match)
+  bracket_number         Int?
+  schedule_number        Int?
+  pool                   Int                   @default(1)
+  round                  Int                   @default(1)
+  qualification          String
+  red_corner             String?               @db.Char(26)
+  blue_corner            String?               @db.Char(26)
+  date                   String?
+  session                MatchScheduleSession?
+  winner                 String?               @db.Char(26)
+  next_match_schedule_id String?               @db.Char(26)
+  next_corner            MatchCorner?
+  status                 MatchScheduleStatus   @default(pending)
+  properties             Json                  @default("{\"red\":{\"status\":\"pending\",\"score\":{\"total\":0,\"properties\":{}},\"winner_status\":{\"status\":\"pending\",\"remarks\":null}},\"blue\":{\"status\":\"pending\",\"score\":{\"total\":0,\"properties\":{}},\"winner_status\":{\"status\":\"pending\",\"remarks\":null}}}")
+  created_at             Float
+  updated_at             Float
+  created_by             String                @db.Char(26)
+  updated_by             String                @db.Char(26)
+
+  events                   Events               @relation(fields: [events_id], references: [id])
+  weight                   Weight               @relation(fields: [weight_id], references: [id])
+  red_corner_info          ParticipantTeam?     @relation("MatchScheduleRedCorner", fields: [red_corner], references: [id])
+  blue_corner_info         ParticipantTeam?     @relation("MatchScheduleBlueCorner", fields: [blue_corner], references: [id])
+  winner_info              ParticipantTeam?     @relation("MatchScheduleWinner", fields: [winner], references: [id])
+  next_match_schedule      MatchSchedule?       @relation("MatchScheduleProgression", fields: [next_match_schedule_id], references: [id])
+  previous_match_schedules MatchSchedule[]      @relation("MatchScheduleProgression")
+  creator                  Users                @relation("MatchScheduleCreator", fields: [created_by], references: [id])
+  updater                  Users                @relation("MatchScheduleUpdater", fields: [updated_by], references: [id])
+  scores                   Scores[]
+  final_scores             FinalScore[]
+  calls                    MatchScheduleCalls[]
+  winners                  Winner[]
+  draws                    Draw[]
+
+  @@unique([events_id, weight_id, pool, bracket_number], map: "match_schedule_bracket_key")
+  @@unique([events_id, weight_id, pool, schedule_type, schedule_number], map: "match_schedule_pool_number_key")
+  @@index([events_id, schedule_number], map: "match_schedule_event_number_idx")
+  @@index([events_id, arena, date], map: "match_schedule_event_arena_date_idx")
+  @@map("match_schedule")
+}
+
+model MatchScheduleCalls {
+  id                  String          @id @db.Char(26)
+  match_schedule_id   String          @db.Char(26)
+  participant_team_id String          @db.Char(26)
+  call_count          Int             @default(1)
+  created_at          String
+  created_by          String          @db.Char(26)
+  match_schedule      MatchSchedule   @relation(fields: [match_schedule_id], references: [id])
+  participant_team    ParticipantTeam @relation(fields: [participant_team_id], references: [id])
+  creator             Users           @relation("MatchScheduleCallsCreator", fields: [created_by], references: [id])
+
+  @@map("match_schedule_calls")
+}
+
+model Category {
+  id          String       @id @db.Char(26)
+  external_id String
+  name        String
+  min_athlete Int
+  max_athlete Int
+  code        CategoryCode
+  weights     Weight[]
+
+  @@map("category")
+}
+
+model WeightClass {
+  id          String   @id @db.Char(26)
+  external_id String
+  name        String
+  weights     Weight[]
+
+  @@map("weight_class")
+}
+
+model Contingent {
+  id                String            @id @db.Char(26)
+  external_id       String
+  events_id         String            @db.Char(26)
+  name              String
+  flag              String?
+  events            Events            @relation(fields: [events_id], references: [id])
+  participant_teams ParticipantTeam[]
+  winners           Winner[]
+
+  @@index([events_id], map: "contingent_event_idx")
+  @@map("contingent")
+}
+
+model Logs {
+  id               String       @id @db.Char(26)
+  operation        LogOperation
+  status           LogStatus
+  message          String?
+  data             Json
+  reference_table  String
+  reference_column String
+  reference_value  String
+  created_at       Float
+  increment        Int          @default(1)
+  processed        Boolean      @default(false)
+
+  @@index([reference_table, reference_value, created_at], map: "logs_reference_time_idx")
+  @@index([status, created_at], map: "logs_status_time_idx")
+  @@index([status, processed, created_at, id], map: "logs_processing_order_idx")
+  @@map("logs")
+}
+
+model Participant {
+  id                  String          @id @db.Char(26)
+  external_id         String
+  athletes_id         String          @db.Char(26)
+  valid               Boolean         @default(false)
+  participant_team_id String          @db.Char(26)
+  athletes            Athletes        @relation(fields: [athletes_id], references: [id])
+  participant_team    ParticipantTeam @relation(fields: [participant_team_id], references: [id])
+
+  @@index([participant_team_id])
+  @@index([athletes_id], map: "participant_athlete_idx")
+  @@map("participant")
+}
+
+model ParticipantTeam {
+  id                   String               @id @db.Char(26)
+  weight_id            String               @db.Char(26)
+  contingent_id        String               @db.Char(26)
+  events_id            String               @db.Char(26)
+  weight               Weight               @relation(fields: [weight_id], references: [id])
+  contingent           Contingent           @relation(fields: [contingent_id], references: [id])
+  events               Events               @relation(fields: [events_id], references: [id])
+  members              Participant[]
+  draws                Draw[]
+  scores               Scores[]
+  final_scores         FinalScore[]
+  red_corner_of        MatchSchedule[]      @relation("MatchScheduleRedCorner")
+  blue_corner_of       MatchSchedule[]      @relation("MatchScheduleBlueCorner")
+  won_match_schedules  MatchSchedule[]      @relation("MatchScheduleWinner")
+  match_schedule_calls MatchScheduleCalls[]
+  weight_verifications WeightVerification[]
+  winners              Winner[]
+
+  @@index([events_id, weight_id], map: "participant_team_event_weight_idx")
+  @@index([contingent_id], map: "participant_team_contingent_idx")
+  @@map("participant_team")
+}
+
+model Roles {
+  id          String  @id @db.Char(26)
+  name        String
+  description String?
+  level       Int
+  users       Users[]
+
+  @@map("roles")
+}
+
+model Scores {
+  id                  String          @id @db.Char(26)
+  score_type          ScoreType
+  score               String
+  match_schedule_id   String          @db.Char(26)
+  participant_team_id String          @db.Char(26)
+  round               Int             @default(1)
+  increment           Int             @default(1)
+  status              ScoreStatus     @default(pending)
+  created_at          Float
+  created_by          String          @db.Char(26)
+  match_schedule      MatchSchedule   @relation(fields: [match_schedule_id], references: [id])
+  participant_team    ParticipantTeam @relation(fields: [participant_team_id], references: [id])
+  creator             Users           @relation("ScoreCreator", fields: [created_by], references: [id])
+
+  @@index([match_schedule_id, participant_team_id], map: "scores_match_team_idx")
+  @@map("scores")
+}
+
+model Draw {
+  id                  String          @id @db.Char(26)
+  pool                Int             @default(1)
+  draw_type           DrawType        @default(match)
+  events_id           String          @db.Char(26)
+  weight_id           String?         @db.Char(26)
+  match_schedule_id   String?         @db.Char(26)
+  draw_number         Int?
+  corner              MatchCorner?
+  participant_team_id String          @db.Char(26)
+  created_at          Float
+  created_by          String          @db.Char(26)
+  updated_at          Float?
+  updated_by          String?         @db.Char(26)
+  participant_team    ParticipantTeam @relation(fields: [participant_team_id], references: [id])
+  events              Events          @relation(fields: [events_id], references: [id])
+  weight              Weight?         @relation(fields: [weight_id], references: [id], onDelete: Restrict)
+  match_schedule      MatchSchedule?  @relation(fields: [match_schedule_id], references: [id], onDelete: Restrict)
+  creator             Users           @relation("DrawCreator", fields: [created_by], references: [id])
+  updater             Users?          @relation("DrawUpdater", fields: [updated_by], references: [id])
+
+  @@index([match_schedule_id], map: "draw_match_schedule_idx")
+  @@index([weight_id, events_id, pool, draw_type], map: "draw_group_idx")
+  @@index([participant_team_id, pool], map: "draw_team_pool_idx")
+  @@map("draw")
+}
+
+model UserLogin {
+  id            String @id @db.Char(26)
+  users_id      String @db.Char(26)
+  token         String
+  refresh_token String
+  expired_at    Float
+  created_at    Float
+  arena         Int
+  users_info    Users  @relation(fields: [users_id], references: [id])
+
+  @@index([users_id, expired_at], map: "user_login_user_expiry_idx")
+  @@map("user_login")
+}
+
+model Users {
+  id                                String                    @id @db.Char(26)
+  name                              String
+  username                          String
+  password                          String
+  roles_id                          String                    @db.Char(26)
+  roles_info                        Roles                     @relation(fields: [roles_id], references: [id])
+  user_logins                       UserLogin[]
+  created_scores                    Scores[]                  @relation("ScoreCreator")
+  created_final_scores              FinalScore[]              @relation("FinalScoreCreator")
+  created_draws                     Draw[]                    @relation("DrawCreator")
+  updated_draws                     Draw[]                    @relation("DrawUpdater")
+  created_match_schedules           MatchSchedule[]           @relation("MatchScheduleCreator")
+  updated_match_schedules           MatchSchedule[]           @relation("MatchScheduleUpdater")
+  created_match_schedule_calls      MatchScheduleCalls[]      @relation("MatchScheduleCallsCreator")
+  verified_weights                  WeightVerification[]      @relation("WeightVerifier")
+  created_weight_verification_calls WeightVerificationCalls[] @relation("WeightVerificationCallsCreator")
+
+  @@map("users")
+}
+
+model Weight {
+  id                String               @id @db.Char(26)
+  external_id       String
+  category_id       String               @db.Char(26)
+  age_group_id      String               @db.Char(26)
+  weight_class_id   String?              @db.Char(26)
+  gender            Int?
+  min_weight        Float?
+  max_weight        Float?
+  category_info     Category             @relation(fields: [category_id], references: [id])
+  age_group_info    AgeGroup             @relation(fields: [age_group_id], references: [id])
+  weight_class_info WeightClass?         @relation(fields: [weight_class_id], references: [id])
+  participant_teams ParticipantTeam[]
+  match_schedules   MatchSchedule[]
+  verifications     WeightVerification[]
+  winners           Winner[]
+  draws             Draw[]
+
+  @@map("weight")
+}
+
+model WeightVerification {
+  id                  String                    @id @db.Char(26)
+  participant_team_id String                    @db.Char(26)
+  weight_id           String                    @db.Char(26)
+  verified_by         String?                   @db.Char(26)
+  verified_at         DateTime?
+  status              WeightStatus              @default(pending)
+  participant_team    ParticipantTeam           @relation(fields: [participant_team_id], references: [id])
+  weight              Weight                    @relation(fields: [weight_id], references: [id])
+  verifier            Users?                    @relation("WeightVerifier", fields: [verified_by], references: [id])
+  calls               WeightVerificationCalls[]
+
+  @@map("weight_verification")
+}
+
+model WeightVerificationCalls {
+  id                     String             @id @db.Char(26)
+  weight_verification_id String             @db.Char(26)
+  call_count             Int                @default(1)
+  created_at             String
+  created_by             String             @db.Char(26)
+  weight_verification    WeightVerification @relation(fields: [weight_verification_id], references: [id])
+  creator                Users              @relation("WeightVerificationCallsCreator", fields: [created_by], references: [id])
+
+  @@map("weight_verification_calls")
+}
+
+model Winner {
+  id                  String          @id @db.Char(26)
+  events_id           String          @db.Char(26)
+  participant_team_id String          @db.Char(26)
+  contingent_id       String          @db.Char(26)
+  match_schedule_id   String          @db.Char(26)
+  weight_id           String          @db.Char(26)
+  rank                Float
+  winner_status       WinnerStatus    @default(pending)
+  events              Events          @relation(fields: [events_id], references: [id])
+  participant_team    ParticipantTeam @relation(fields: [participant_team_id], references: [id])
+  contingent          Contingent      @relation(fields: [contingent_id], references: [id])
+  match_schedule      MatchSchedule   @relation(fields: [match_schedule_id], references: [id])
+  weight              Weight          @relation(fields: [weight_id], references: [id])
+
+  @@index([events_id, rank], map: "winner_event_rank_idx")
+  @@map("winner")
+}
+
+// Internal transactional outbox; managed by the scoring database migration.
+model LogServiceSourceChange {
+  log_id String @id @db.Char(26)
+  sequence BigInt @unique @default(autoincrement())
+  source_transaction String
+  operation String
+  reference_table String
+  reference_value String
+  row_data Json?
+  dependencies Json @default("[]")
+  captured Boolean @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([captured, sequence], map: "log_service_source_pending_idx")
+  @@map("log_service_source_changes")
+  @@ignore
+}

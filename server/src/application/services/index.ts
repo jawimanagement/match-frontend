@@ -1,0 +1,32 @@
+import type { AuthService } from "../auth/auth.service";
+import type { EventDetailService } from "./eventDetail.service";
+import type { EventKontingenService } from "./eventKontingen.service";
+import type { EventPesertaService } from "./eventPeserta.service";
+import type { EventsService } from "./events.service";
+import type { GenderService } from "./gender.service";
+import type { GolonganService } from "./golongan.service";
+import type { KategoriService } from "./kategori.service";
+import type { KelasService } from "./kelas.service";
+import type { LottingService } from "./lotting.service";
+import type { MedalRulesService } from "./medalRules.service";
+import type { MvpService } from "./mvp.service";
+import type { ScheduleService } from "./schedule.service";
+import type { UserService } from "./user.service";
+import type { WinnerService } from "./winner.service";
+export interface ApplicationServices {
+    auth: AuthService;
+    eventDetail: EventDetailService;
+    eventKontingen: EventKontingenService;
+    eventPeserta: EventPesertaService;
+    events: EventsService;
+    gender: GenderService;
+    golongan: GolonganService;
+    kategori: KategoriService;
+    kelas: KelasService;
+    lotting: LottingService;
+    medalRules: MedalRulesService;
+    mvp: MvpService;
+    schedule: ScheduleService;
+    user: UserService;
+    winner: WinnerService;
+}

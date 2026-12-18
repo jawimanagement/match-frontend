@@ -1,0 +1,15 @@
+BEGIN;
+CREATE UNIQUE INDEX users_username_ci_key ON users (lower(username));
+CREATE INDEX user_login_user_expiry_idx ON user_login (users_id, expired_at);
+CREATE INDEX contingent_event_idx ON contingent (events_id);
+CREATE INDEX participant_team_event_weight_idx ON participant_team (events_id, weight_id);
+CREATE INDEX participant_team_contingent_idx ON participant_team (contingent_id);
+CREATE INDEX participant_athlete_idx ON participant (athletes_id);
+CREATE INDEX match_schedule_event_arena_date_idx ON match_schedule (events_id, arena, date);
+CREATE INDEX scores_match_team_idx ON scores (match_schedule_id, participant_team_id);
+CREATE INDEX final_score_match_team_idx ON final_score (match_schedule_id, participant_team_id);
+CREATE INDEX draw_team_pool_idx ON draw (participant_team_id, pool);
+CREATE INDEX logs_reference_time_idx ON logs (reference_table, reference_value, created_at);
+CREATE INDEX logs_status_time_idx ON logs (status, created_at);
+CREATE INDEX winner_event_rank_idx ON winner (events_id, rank);
+COMMIT;

@@ -7,44 +7,23 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "esModuleInterop": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "isolatedModules": true,
     "noEmit": true,
-    "allowJs": true,
-    "checkJs": true,
+    "allowJs": false,
     "target": "ESNext",
-    "baseUrl": "./",
+    "ignoreDeprecations": "6.0",
     "paths": {
-      "@/api/*": [
-        "./src/api/*"
-      ],
-      "@/routes/*": [
-        "./src/routes/*"
-      ],
-      "@/pages/*": [
-        "./src/pages/*"
-      ],
-      "@/context/*": [
-        "./src/context/*"
-      ],
-      "@/utils/*": [
-        "./src/utils/*"
-      ],
-      "@/component/*": [
-        "./src/component/*"
-      ],
-      "@/hooks/*": [
-        "./src/hooks/*"
-      ],
-      "@/models/*": [
-        "./src/models/*"
-      ],
+      "@/*": [
+        "./src/*"
+      ]
     }
   },
   "include": [
-    "src"
+    "src",
+    "vite.config.ts"
   ],
   "exclude": [
     "node_modules"
-  ],
+  ]
 }
