@@ -38,8 +38,8 @@ Paths below are relative to `webadmin/server`.
   session cache and audit writer, and initializes authentication state.
 - `src/domain/v2/contracts.ts`: principal/user types, audit context, query
   contract, session-cache interface and application errors.
-- `src/application/v2/entities.ts`: generic create, update, delete, detail,
-  collection and datatable use cases, plus their narrow repository ports.
+- `src/application/v2/entities.ts`: shared repository port and `writeEntity`,
+  which adds server-owned fields to validated create and update input.
 - `src/application/v2/auth.ts`: authentication use cases and authentication port.
 - `src/application/v2/audit.ts`: failure-audit port used by HTTP validation.
 - `src/application/v2/relationships.ts` defines typed match, team, verification
@@ -94,8 +94,12 @@ Paths below are relative to `webadmin/server`.
 - `src/shared/v2/log-service.ts`, `database-integrations.ts`,
   `peer-configuration.ts`: Log Service request/response schemas.
 - `src/shared/v2/config.ts`: `V2Config` type.
-- `src/presentation/http/v2/router.ts`: routing, HTTP validation, authentication,
-  CSRF/origin guards, authorization checks, responses and request logs.
+- `src/presentation/http/v2/router.ts`: route registration order.
+- `src/presentation/http/v2/http.ts`: request middleware, response envelopes and
+  error mapping. `session-routes.ts` owns cookie authentication and CSRF guards.
+- `src/presentation/http/v2/resource-routes.ts`: generic CRUD routes and resource
+  permissions. `competition-routes.ts` owns draw and match workflows, and
+  `log-service-routes.ts` registers the Log Service proxy.
 - `src/presentation/http/v2/current-user.ts`: verified current-user helper.
 - `src/presentation/http/v2/query.ts`: bounded, allowlisted query parsing.
 - `src/presentation/http/v2/openapi.ts`: Swagger/OpenAPI generation.
@@ -136,16 +140,11 @@ configured with a resource definition, verified principal, audit context, audit
 writer and session cache. There is not a repository class/file for each entity.
 The factory returns the CRUD/detail/query methods consumed by the use cases.
 
-Each generic use case receives only the method it needs. For example,
-`CreateEntity<T>` receives `Pick<WriteRepository<T>, "save">`, while
-`GetEntity<T>` receives `Pick<ReadRepository<T>, "getById">`. The generic
-`WriteRepository` and `ReadRepository` contracts come from the package.
-Application-owned query ports supplement package contracts that lack listing.
-
-The generic use cases are deliberately thin: they currently delegate to the
-adapter. They provide a consistent application boundary, but do not implement
-complex tournament workflows. `MatchScheduleWritePort` is an available narrow
-entity-specific type alias, not a separate schedule service.
+`EntityPort` combines the package read/write contracts with the app's collection
+and datatable operations. Resource routes hand validated reads directly to the
+actor-scoped port. `writeEntity` accepts the save and update methods and owns the
+creation and update metadata. PostgreSQL adapters own persistence and the audited
+transaction.
 
 Use generic CRUD for an independent record operation. Use a dedicated workflow
 for actions such as saving brackets, scheduling, starting or finishing a match,
@@ -396,29 +395,13 @@ const input = writeInput(def, method === "put").parse(req.body);
 const id = method === "post" ? ulid() : String(input.id);
 ```
 
-The router supplies audit fields afterward. Do not add `id`, `created_by` or
+`writeEntity` supplies the server-owned metadata after validation. Do not add `id`, `created_by` or
 other server-owned values to the client-editable shape just to make a form submit.
 
 ### 3. Keep the use-case port narrow
 
-In `src/application/v2/entities.ts`, `Pick` the package methods the action needs.
-The constructor receives the port, so callers can supply PostgreSQL or a fake.
-
-```ts
-import type { WriteRepository } from "@musthida/scoring-entities";
-
-type CreatePort<T> = Pick<WriteRepository<T>, "save">;
-
-class CreateEntity<T> {
-  /** Depend on save without requiring update, delete or query methods. */
-  constructor(private readonly repo: CreatePort<T>) {}
-
-  /** Persist one validated entity through the configured adapter. */
-  execute(input: T) {
-    return this.repo.save(input);
-  }
-}
-```
+Use the actor-scoped `EntityPort` for independent record operations. Pass validated
+create and update input through `writeEntity` in `src/application/v2/entities.ts`.
 
 For a new workflow, define a port around the required transaction rather than
 calling generic CRUD repeatedly. `FinishMatch` is the reference implementation.
@@ -457,26 +440,18 @@ advance the winner inside the same commit.
 
 ### 4. Bind the adapter at the composition root
 
-In `src/main/v2.ts`, resolve the verified principal once and pass its ID and
-the request ID to the repository. Application methods do not receive `Request`.
+The resource routes resolve the verified principal and audit context. In
+`src/main/v2.ts`, pass those values directly to the repository factory.
 
 ```ts
-// Inside the dependencies passed to createV2Router.
-/** Bind this adapter to the request's verified actor and audit context. */
-repository: (def, request) => {
-  const principal = getPrincipal(request);
-  const context = {
-    actor_id: principal.user_info.id,
-    request_id: (request as V2Request).requestId!,
-  };
-  return createEntityRepository(postgresDB, def, principal, context, audit, cache);
-},
+repository: (def, principal, context) =>
+  createEntityRepository(postgresDB, def, principal, context, audit, cache),
 ```
 
 ### 5. Guard the route and hand off to the use case
 
-In `src/presentation/http/v2/router.ts`, register the guard before the handler.
-The current-user route demonstrates a protected read with no database query:
+Register the guard before the handler in the relevant route module. A protected
+read can use the verified identity without querying the database:
 
 ```ts
 router.get(

@@ -1,0 +1,12 @@
+[Unit]
+Description=Renew the Scoring V2 origin certificate
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ai
+WorkingDirectory=/home/ai/Documents/projects/scoring/webadmin/deploy/v2
+ExecStart=/usr/bin/docker run --rm --network host --volume /home/ai/Documents/projects/scoring/webadmin/deploy/v2/runtime/letsencrypt:/etc/letsencrypt --volume /home/ai/Documents/projects/scoring/webadmin/deploy/v2/runtime/acme:/var/www/acme certbot/certbot:latest renew --quiet
+ExecStart=/usr/bin/docker kill --signal=HUP scoring-v2-nginx-1

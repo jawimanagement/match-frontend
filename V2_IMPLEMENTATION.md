@@ -85,17 +85,21 @@ infrastructure/api/v2/index.ts  createV2Api → resourceApi / drawApi / matchSch
   `peer-configuration.ts`: adapters for dedicated endpoints.
 
 `src/presentation/v2/`
-- Shell: `Workspace.tsx`, `Sidebar.tsx` (sections Competition, Registration,
-  Reference data, Administration, Configuration; `logs` and `log_service` are
-  hidden below level 1), `console.css`.
+- Shell: `Workspace.tsx` coordinates theme, navigation and session state.
+  `WorkspaceHeader.tsx` renders status and account controls, `useWorkspaceSession.ts`
+  owns session queries and sign-out, and `SignIn.tsx` owns the sign-in form.
+  `WorkspaceSection.tsx` renders the screen selected through `Sidebar.tsx`.
 - Data hooks: `queries.tsx`, `query-cache.ts` (`invalidateV2`,
   `clearPrivateV2Queries`, `currentUserKey`).
 - Generic records: `resources.ts` (`views`: label and columns per resource),
-  `Records.tsx`, `RecordForm.tsx` (fields from the OpenAPI write schema),
+  `Records.tsx`, `RecordRowActions.tsx`, `RecordValue.tsx`,
+  `RecordForm.tsx` (fields from the OpenAPI write schema),
   `RecordDetails.tsx`, `ReferenceSelect.tsx`, `form-fields.ts`, `RowActions.tsx`,
   `filters.ts` (`recordFilters` per resource) and `FilterDrawer.tsx`.
 - Export: `TableExport.tsx`, `export-files.ts`.
-- Draw: `Draws.tsx`, `DrawCandidates.tsx`, `DrawBracketForm.tsx`,
+- Draw: `Draws.tsx` resolves draw URLs and selects the screen. `DrawGroups.tsx`
+  lists saved groups, and `DrawPlacements.tsx` manages placement records.
+  See also `DrawCandidates.tsx`, `DrawBracketForm.tsx`,
   `DrawBracketView.tsx`, `draw-bracket-layout.ts`, `draw-bracket-pdf.ts`,
   `draw-display.ts`.
 - Match schedule: `AssignmentForm.tsx`, `BulkDateSessionForm.tsx`,
@@ -141,7 +145,7 @@ is needed for plain CRUD.
 
 **A new configuration page** (like Log Service)
 Add the name to `WorkspaceSection` in `application/v2/workspace.ts`, render it in
-`Workspace.tsx` next to `log_service`, and add it to the Configuration section.
+`WorkspaceSection.tsx` next to `log_service`, and add it to the Configuration section.
 
 ### Conventions
 - Query keys start with the resource prefix: `[prefix, "list" | "detail" | "options", params]`.

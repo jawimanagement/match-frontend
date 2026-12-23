@@ -1,0 +1,111 @@
+name: scoring-v2
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: scoring_v2
+      POSTGRES_USER: scoring
+      POSTGRES_PASSWORD: ${SCORING_DB_PASSWORD:?Set SCORING_DB_PASSWORD}
+      SCORING_APP_DB_PASSWORD: ${SCORING_APP_DB_PASSWORD:?Set SCORING_APP_DB_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./init-postgres.sh:/docker-entrypoint-initdb.d/10-scoring.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scoring -d scoring_v2"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/v2/Dockerfile
+      target: backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18301:3001"
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: scoring_v2
+      DB_USER: scoring_app
+      DB_PASS: ${SCORING_APP_DB_PASSWORD:?Set SCORING_APP_DB_PASSWORD}
+      DB_SCHEMA: public
+      DB_SSL: "false"
+      V2_JWT_ACCESS_SECRET: ${V2_JWT_ACCESS_SECRET:?Set V2_JWT_ACCESS_SECRET}
+      V2_JWT_REFRESH_SECRET: ${V2_JWT_REFRESH_SECRET:?Set V2_JWT_REFRESH_SECRET}
+      V2_CSRF_SECRET: ${V2_CSRF_SECRET:?Set V2_CSRF_SECRET}
+      V2_CORS_ORIGINS: https://scoring.mustofa.pro,https://scoring-api.mustofa.pro
+      V2_COOKIE_SECURE: "true"
+      LOG_SERVICE_URL: http://127.0.0.1:3010
+      LOG_SERVICE_API_TOKEN: ${LOG_SERVICE_API_TOKEN:?Set LOG_SERVICE_API_TOKEN}
+    volumes:
+      - audit:/app/var
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/v2/health').then(r => r.json()).then(r => process.exit(r.data?.ready ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  log-services:
+    build:
+      context: ../../../log-services
+      dockerfile: ../webadmin/deploy/v2/log-services.Dockerfile
+    restart: unless-stopped
+    network_mode: "service:api"
+    depends_on:
+      api:
+        condition: service_started
+        restart: true
+      postgres:
+        condition: service_healthy
+    environment:
+      LOG_SERVICE_DB_HOST: postgres
+      LOG_SERVICE_DB_PORT: 5432
+      LOG_SERVICE_DB_NAME: scoring_v2
+      LOG_SERVICE_DB_USER: scoring_app
+      LOG_SERVICE_DB_PASSWORD: ${SCORING_APP_DB_PASSWORD:?Set SCORING_APP_DB_PASSWORD}
+      LOG_SERVICE_DB_SCHEMA: log_service
+      LOG_SERVICE_DB_SSLMODE: disable
+      LOG_SERVICE_HTTP_ADDRESS: 127.0.0.1:3010
+      LOG_SERVICE_API_TOKEN: ${LOG_SERVICE_API_TOKEN:?Set LOG_SERVICE_API_TOKEN}
+      LOG_SERVICE_ENCRYPTION_KEY: ${LOG_SERVICE_ENCRYPTION_KEY:?Set LOG_SERVICE_ENCRYPTION_KEY}
+      LOG_SERVICE_SOURCE_ID: scoring-public-test
+      LOG_SERVICE_SOURCE_DB_HOST: postgres
+      LOG_SERVICE_SOURCE_DB_PORT: 5432
+      LOG_SERVICE_SOURCE_DB_NAME: scoring_v2
+      LOG_SERVICE_SOURCE_DB_USER: scoring_app
+      LOG_SERVICE_SOURCE_DB_PASSWORD: ${SCORING_APP_DB_PASSWORD:?Set SCORING_APP_DB_PASSWORD}
+      LOG_SERVICE_SOURCE_DB_SCHEMA: public
+      LOG_SERVICE_SOURCE_DB_SSLMODE: disable
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -O /dev/null --header="Authorization: Bearer $$LOG_SERVICE_API_TOKEN"
+          http://127.0.0.1:3010/v1/status
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  nginx:
+    build:
+      context: ../..
+      dockerfile: deploy/v2/Dockerfile
+      target: nginx
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./runtime/nginx:/etc/nginx/conf.d:ro
+      - ./runtime/acme:/var/www/acme:ro
+      - ./runtime/letsencrypt:/etc/letsencrypt:ro
+
+volumes:
+  postgres:
+  audit:

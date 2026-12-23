@@ -1,17 +1,7 @@
 import { useState } from "react";
 import type { TableProps } from "antd";
-import { Alert, Button, Input, Popconfirm, Space, Table, Tag } from "antd";
-import {
-  CalendarOutlined,
-  CheckCircleFilled,
-  ClockCircleFilled,
-  DeleteOutlined,
-  EditOutlined,
-  EyeOutlined,
-  FireFilled,
-  PlusOutlined,
-  ReloadOutlined,
-} from "@ant-design/icons";
+import { Alert, Button, Input, Space, Table } from "antd";
+import { PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type {
   DataTableRequest,
@@ -27,12 +17,13 @@ import MatchCalls from "./MatchCalls";
 import MatchScheduleRowDetails from "./MatchScheduleRowDetails";
 import FinishMatchForm from "./FinishMatchForm";
 import AssignmentForm from "./AssignmentForm";
-import { display, fieldLabel, queryColumns, views } from "./resources";
+import { fieldLabel, queryColumns, views } from "./resources";
 import { listFilters, recordFilters, type FilterValues } from "./filters";
 import FilterDrawer from "./FilterDrawer";
-import RowActions, { useConfirmRemoval } from "./RowActions";
+import { useConfirmRemoval } from "./RowActions";
+import RecordRowActions from "./RecordRowActions";
+import RecordValue from "./RecordValue";
 import TableExport from "./TableExport";
-import { MatchScheduleStatus } from "@musthida/scoring-entities";
 import { V2_DEFAULT_DATATABLE_PAGESIZE } from "@/shared/lib/constants";
 
 /** Browse and edit a canonical resource with server pagination. */
@@ -232,53 +223,7 @@ export default function Records({
             key,
             render: (_: unknown, row: Row) => {
               const input = bulk.field(key, row);
-              if (input) return input;
-              const label = display(row[key], key);
-              if (["status", "winner_status"].includes(key))
-                return (
-                  <Tag
-                    className="!flex !flex-row !items-center !justify-center uppercase w-fit"
-                    color={
-                      ["valid", "finished", "success", "winner"].includes(label)
-                        ? "green"
-                        : ["running"].includes(label)
-                          ? "blue"
-                          : ["failed", "overweight", "underweight"].includes(
-                                label,
-                              )
-                            ? "red"
-                            : "default"
-                    }
-                  >
-                    {["running"].includes(label) && (
-                      <FireFilled className="!animate-pulse !text-orange-500 !rounded-full !mr-2" />
-                    )}
-
-                    {["pending"].includes(label) && (
-                      <ClockCircleFilled className="!text-muted !rounded-full !mr-2" />
-                    )}
-
-                    {["finished"].includes(label) && (
-                      <CheckCircleFilled className="!text-muted !rounded-full !mr-2" />
-                    )}
-
-                    {label}
-                  </Tag>
-                );
-
-              if (
-                [
-                  "pool",
-                  "qualification",
-                  "category_info",
-                  "weight",
-                  "category",
-                  "weight_info",
-                  "arena",
-                ].includes(key)
-              )
-                return <Tag color="default">{display(row[key], key)}</Tag>;
-              return label;
+              return input || <RecordValue field={key} value={row[key]} />;
             },
           })),
           ...(schedule
@@ -300,117 +245,48 @@ export default function Records({
             key: "actions",
             width: 76,
             fixed: "right",
-            render: (_, row) => {
-              const managed =
-                resource === "match_schedule" && row.bracket_number != null;
-              const revoke = resource === "sessions";
-              const arena = row.arena;
-              const eventsId = row.events_id;
-              const matchStatus = row.status as MatchScheduleStatus;
-              const canStart =
-                schedule &&
-                typeof arena === "number" &&
-                arena > 0 &&
-                typeof eventsId === "string" &&
-                matchStatus !== "running";
-              return (
-                <Popconfirm
-                  open={startId === row.id}
-                  placement="left"
-                  title="Start this match?"
-                  description={`Any other running match on Arena ${arena} for this event will be marked finished.`}
-                  okText="Start match"
-                  onOpenChange={(open) => {
-                    if (!open)
-                      setStartId((current) =>
-                        current === row.id ? undefined : current,
-                      );
-                  }}
-                  onCancel={() => setStartId(undefined)}
-                  onConfirm={() => {
-                    if (canStart)
-                      start.mutate({ id: row.id, events_id: eventsId, arena });
-                    setStartId(undefined);
-                  }}
-                >
-                  <span style={{ display: "inline-block" }}>
-                    <RowActions
-                      disabled={
-                        bulk.editing ||
-                        query.isPlaceholderData ||
-                        remove.isPending ||
-                        start.isPending
+            render: (_, row) => (
+              <RecordRowActions
+                resource={resource}
+                row={row}
+                disabled={
+                  bulk.editing ||
+                  query.isPlaceholderData ||
+                  remove.isPending ||
+                  start.isPending
+                }
+                confirmingStart={startId === row.id}
+                onOpenStart={() => {
+                  start.reset();
+                  setStartId(row.id);
+                }}
+                onCloseStart={() =>
+                  setStartId((current) =>
+                    current === row.id ? undefined : current,
+                  )
+                }
+                onStart={start.mutate}
+                onFinish={() => setFinishId(row.id)}
+                onDetails={() => setDetails(row.id)}
+                onAssignment={() => setAssignment(row)}
+                onEdit={
+                  repo.update && canManage
+                    ? () => setEditor({ id: row.id })
+                    : undefined
+                }
+                onRemove={
+                  repo.remove && canManage
+                    ? () => {
+                        const title =
+                          resource === "sessions"
+                            ? "Revoke this session?"
+                            : "Delete this record?";
+                        confirmRemoval(title, () => remove.mutateAsync(row.id));
                       }
-                      actions={[
-                        ...(schedule ? [{
-                          key: "finish",
-                          label: "Finish",
-                          icon: <CheckCircleFilled />,
-                          run: () => setFinishId(row.id),
-                        }] : []),
-                        ...(canStart
-                          ? [
-                              {
-                                key: "start",
-                                label: "Start match",
-                                run: () => {
-                                  start.reset();
-                                  setStartId(row.id);
-                                },
-                              },
-                            ]
-                          : []),
-                        {
-                          key: "details",
-                          label: "Details",
-                          icon: <EyeOutlined />,
-                          run: () => setDetails(row.id),
-                        },
-                        ...(resource === "match_schedule" &&
-                        row.status === "pending"
-                          ? [
-                              {
-                                key: "assign",
-                                label: "Assign schedule",
-                                icon: <CalendarOutlined />,
-                                run: () => setAssignment(row),
-                              },
-                            ]
-                          : []),
-                        ...(repo.update && canManage && !managed
-                          ? [
-                              {
-                                key: "edit",
-                                label: "Edit",
-                                icon: <EditOutlined />,
-                                run: () => setEditor({ id: row.id }),
-                              },
-                            ]
-                          : []),
-                        ...(repo.remove && canManage && !managed
-                          ? [
-                              {
-                                key: "remove",
-                                label: revoke ? "Revoke" : "Delete",
-                                danger: true,
-                                icon: <DeleteOutlined />,
-                                run: () => {
-                                  confirmRemoval(
-                                    revoke
-                                      ? "Revoke this session?"
-                                      : "Delete this record?",
-                                    () => remove.mutateAsync(row.id),
-                                  );
-                                },
-                              },
-                            ]
-                          : []),
-                      ]}
-                    />
-                  </span>
-                </Popconfirm>
-              );
-            },
+                    : undefined
+                }
+              />
+            ),
           },
         ]}
       />
@@ -439,7 +315,9 @@ export default function Records({
           }}
         />
       )}
-      {finishId && <FinishMatchForm id={finishId} onClose={() => setFinishId(undefined)} />}
+      {finishId && (
+        <FinishMatchForm id={finishId} onClose={() => setFinishId(undefined)} />
+      )}
       {assignment && (
         <AssignmentForm
           row={assignment}

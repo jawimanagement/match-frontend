@@ -31,7 +31,6 @@ import { weightDomain } from "../src/domain/v2/weight";
 import { createDrawGroupTransaction } from "../src/infrastructure/v2/draw/save-draw-group";
 import { createScheduleAssignmentPort } from "../src/infrastructure/v2/match/assign-schedule";
 import { createV2Router } from "../src/presentation/http/v2/router";
-import { getPrincipal, type V2Request } from "../src/presentation/http/v2/current-user";
 import { resources, resourceByTable } from "../src/shared/v2/resources";
 import type { V2Config } from "../src/shared/v2/config";
 import { peerRecoveryFixture } from "./support/peer-recovery-fixture";
@@ -428,7 +427,7 @@ live("v2 PostgreSQL integration: all entities, cookie sessions, audit atomicity,
         listDrawAthletes: new ListDrawAthletes(drawLists),
         listDrawCandidates: new ListDrawCandidates(drawLists, weightDomain),
         getDrawBracket: new GetDrawBracket(drawLists, weightDomain),
-        repository: (def, req) => createEntityRepository(db, def, getPrincipal(req), { actor_id: getPrincipal(req).user_info.id, request_id: (req as V2Request).requestId! }, audit, cache),
+        repository: (def, principal, context) => createEntityRepository(db, def, principal, context, audit, cache),
     });
     const app = express(); app.use("/v2", router); const server = app.listen(0, "127.0.0.1"); await once(server, "listening");
     t.after(() => new Promise<void>(resolve => { server.close(() => resolve()); server.closeAllConnections(); }));
